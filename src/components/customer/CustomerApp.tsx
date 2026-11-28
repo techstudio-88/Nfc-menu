@@ -316,7 +316,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
             </div>
             <AnimatePresence>
               {assistOpen && (
-                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed bottom-24 right-4 z-[90] w-[min(370px,calc(100vw-2rem))] rounded-3xl border c-line bg-white/95 p-4 text-slate-900 shadow-[0_24px_80px_rgba(3,45,31,.22)] backdrop-blur-2xl">
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed bottom-24 right-4 z-[10000] w-[min(370px,calc(100vw-2rem))] rounded-3xl border c-line bg-white/95 p-4 text-slate-900 shadow-[0_24px_80px_rgba(3,45,31,.22)] backdrop-blur-2xl">
                   {assistMsg ? (
                     <p className="p-3 text-center text-sm font-semibold text-emerald-800">✓ {assistMsg}</p>
                   ) : (
@@ -350,7 +350,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
             {!data.settings?.orderingEnabled && <p className="mx-auto mt-5 max-w-3xl rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-sm text-rose-100">{T.paused}</p>}
           </header>
 
-          <button onClick={() => { setAssistMsg(""); setAssistError(false); setAssistOpen((v) => !v); }} aria-label="Open table help" aria-expanded={assistOpen} className="fixed bottom-5 right-5 z-[85] inline-flex items-center gap-2 rounded-full border border-white/20 bg-gradient-to-br from-emerald-700 to-emerald-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_12px_38px_rgba(3,74,49,.35)] transition hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(3,74,49,.42)] active:scale-95"><span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-base">?</span> Help</button>
+          <button onClick={() => { setAssistMsg(""); setAssistError(false); setAssistOpen((v) => !v); }} aria-label="Open table help" aria-expanded={assistOpen} className="fixed bottom-5 right-5 z-[10001] inline-flex items-center gap-2 rounded-full border border-white/20 bg-gradient-to-br from-emerald-700 to-emerald-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_12px_38px_rgba(3,74,49,.35)] transition hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(3,74,49,.42)] active:scale-95"><span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-base">?</span> Help</button>
           {/* category navigation */}
           <nav className="sticky top-0 z-30 border-y c-line bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] backdrop-blur-xl" aria-label="Categories">
             <div className="no-scrollbar mx-auto flex max-w-3xl gap-1 overflow-x-auto px-3">
