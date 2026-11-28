@@ -52,6 +52,8 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
   const [added, setAdded] = useState<{ id: number; name: string } | null>(null);
   const [assistOpen, setAssistOpen] = useState(false);
   const [assistMsg, setAssistMsg] = useState("");
+  const [assistBusy, setAssistBusy] = useState(false);
+  const [assistError, setAssistError] = useState(false);
   const [manualTable, setManualTable] = useState("");
   const [lastOrder, setLastOrder] = useState<string | null>(null);
   const [exitReviewOpen, setExitReviewOpen] = useState(false);
@@ -188,16 +190,24 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
   const cardBlocked = data?.table?.status === "card_inactive";
 
   const sendAssist = async (kind: string) => {
+    if (!tableCode || assistBusy) return;
+    setAssistBusy(true);
+    setAssistError(false);
+    setAssistMsg("");
     try {
-      const message = kind === "payment" ? "Guest is ready to pay. Please bring the bill and payment options." : kind === "bill" ? "Guest requested the bill." : kind === "water" ? "Guest requested drinking water." : "Guest requested a waiter."; await api("/api/public/assist", { body: { slug, tableCode, cardToken: card, kind, message } });
+      const message = kind === "payment" ? "Guest is ready to pay. Please bring the bill and payment options." : kind === "bill" ? "Guest requested the bill." : kind === "water" ? "Guest requested drinking water." : "Guest requested a waiter.";
+      await api("/api/public/assist", { body: { slug, tableCode, cardToken: card, kind, message } });
       setAssistMsg(T.assistSent);
+      window.setTimeout(() => {
+        setAssistMsg("");
+        setAssistOpen(false);
+      }, 2200);
     } catch (e) {
-      setAssistMsg(e instanceof Error ? e.message : "Failed");
+      setAssistError(true);
+      setAssistMsg(e instanceof Error ? e.message : "Could not send request. Please try again.");
+    } finally {
+      setAssistBusy(false);
     }
-    setTimeout(() => {
-      setAssistMsg("");
-      setAssistOpen(false);
-    }, 2200);
   };
 
   const { scrollY } = useScroll();
@@ -309,10 +319,24 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
                 <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed bottom-24 right-4 z-[90] w-[min(370px,calc(100vw-2rem))] rounded-3xl border c-line bg-white/95 p-4 text-slate-900 shadow-[0_24px_80px_rgba(3,45,31,.22)] backdrop-blur-2xl">
                   {assistMsg ? (
                     <p className="p-3 text-center text-sm font-semibold text-emerald-800">✓ {assistMsg}</p>
-                  ) : !tableCode ? (
-                    <p className="p-2 text-sm">{T.needTable}</p>
                   ) : (
-                    <div><div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-bold text-slate-900">How can we help?</p><p className="mt-0.5 text-xs text-slate-500">Your team will get a request for this table.</p></div><button onClick={() => setAssistOpen(false)} aria-label="Close help" className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600">✕</button></div><div className="grid grid-cols-2 gap-2">{[["waiter","♟","Call waiter","Ask someone to visit your table"],["water","💧","Bring water","Request drinking water"],["bill","🧾","Request bill","Ask staff to prepare your table bill"],["payment","₹","Ready to pay","Ask staff for payment options"]].map(([k, icon, label, detail], index) => (<button key={`${k}-${index}`} onClick={() => sendAssist(k)} className="group rounded-2xl border border-emerald-900/10 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-600/30 hover:bg-emerald-50"><span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-lg text-emerald-800">{icon}</span><span className="mt-2 block text-sm font-semibold text-slate-900">{label}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{detail}</span></button>))}</div></div>
+                    <div>
+                      <div className="mb-3 flex items-center justify-between">
+                        <div><p className="text-sm font-bold text-slate-900">How can we help?</p><p className="mt-0.5 text-xs text-slate-500">Your team will get a request for this table.</p></div>
+                        <button onClick={() => setAssistOpen(false)} aria-label="Close help" className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600">✕</button>
+                      </div>
+                      {!data?.table || data.table.status !== "ok" ? (
+                        <label className="mb-3 block text-xs font-medium text-slate-600">
+                          Enter your table number
+                          <input value={manualTable} onChange={(e) => setManualTable(e.target.value.toUpperCase())} placeholder="e.g. T04" autoCapitalize="characters" className="mt-1.5 w-full rounded-xl border border-emerald-900/15 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15" />
+                        </label>
+                      ) : (
+                        <p className="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Table {tableCode}</p>
+                      )}
+                      {assistMsg && <p role="status" className={`mb-3 rounded-xl px-3 py-2 text-xs ${assistError ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{assistMsg}</p>}
+                      <div className="grid grid-cols-2 gap-2">{[["waiter","♟","Call waiter","Ask someone to visit your table"],["water","💧","Bring water","Request drinking water"],["bill","🧾","Request bill","Ask staff to prepare your table bill"],["payment","₹","Ready to pay","Ask staff for payment options"]].map(([k, icon, label, detail]) => (<button key={k} disabled={!tableCode || assistBusy} onClick={() => sendAssist(k)} className="group rounded-2xl border border-emerald-900/10 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-600/30 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-lg text-emerald-800">{icon}</span><span className="mt-2 block text-sm font-semibold text-slate-900">{assistBusy ? "Sending…" : label}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{detail}</span></button>))}</div>
+                      {!tableCode && <p className="mt-2 text-[11px] text-slate-500">Enter the table number shown on your table to enable requests.</p>}
+                    </div>
                   )}
                 </motion.div>
               )}
@@ -326,7 +350,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
             {!data.settings?.orderingEnabled && <p className="mx-auto mt-5 max-w-3xl rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-sm text-rose-100">{T.paused}</p>}
           </header>
 
-          <button onClick={() => setAssistOpen((v) => !v)} aria-label="Open table help" aria-expanded={assistOpen} className="fixed bottom-5 right-5 z-[85] inline-flex items-center gap-2 rounded-full border border-white/20 bg-gradient-to-br from-emerald-700 to-emerald-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_12px_38px_rgba(3,74,49,.35)] transition hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(3,74,49,.42)] active:scale-95"><span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-base">?</span> Help</button>
+          <button onClick={() => { setAssistMsg(""); setAssistError(false); setAssistOpen((v) => !v); }} aria-label="Open table help" aria-expanded={assistOpen} className="fixed bottom-5 right-5 z-[85] inline-flex items-center gap-2 rounded-full border border-white/20 bg-gradient-to-br from-emerald-700 to-emerald-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_12px_38px_rgba(3,74,49,.35)] transition hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(3,74,49,.42)] active:scale-95"><span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-base">?</span> Help</button>
           {/* category navigation */}
           <nav className="sticky top-0 z-30 border-y c-line bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] backdrop-blur-xl" aria-label="Categories">
             <div className="no-scrollbar mx-auto flex max-w-3xl gap-1 overflow-x-auto px-3">
