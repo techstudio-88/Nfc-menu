@@ -5,7 +5,7 @@
 - Active implementation branch: `phase-1-secure-b2b-foundation`
 - Supabase project: `xzagpzpnwiqsqlzziiak` (ap-south-1)
 - Vercel project: `nfc-menu`
-- All 49 Supabase migrations are reconciled with the repository migration files.
+- All 51 Supabase migrations are reconciled with the repository migration files.
 - The Supabase project is healthy. No legacy database is used by this branch.
 
 ## Authentication and account model
@@ -41,6 +41,8 @@
 - Operational transactional E2E SQL test: passed; fixtures rolled back.
 - Live public-table RLS audit: zero public tables without RLS.
 - Username registry transaction test: passed, including duplicate-name rejection and service-role-only access.
+- Subscription-expiry regression: passed; an expired subscription removes owner membership context and unpublishes the customer menu.
+- Foreign-key index audit: zero public foreign keys remain without a covering index.
 - Latest branch CI on the current code changes is being checked; see GitHub Actions for the exact commit/run status.
 - The latest Ready Vercel Preview is behind this branch. A new Preview deployment was blocked by Vercel's 100 deployments/day limit; Production remains untouched.
 - Connected-browser access could not be established in this session, and the older Preview cannot be treated as evidence for the latest code.
