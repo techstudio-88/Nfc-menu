@@ -6,7 +6,7 @@ import { api } from "@/lib/client";
 import { cx } from "@/components/ui";
 import { themeStyle } from "@/lib/theme";
 
-export type NavItem = { href: string; label: string; icon: string };
+export type NavItem = { href: string; label: string; icon: string; group?: string };
 
 const isActive = (href: string, path: string) => path === href || (href !== "/dashboard" && path.startsWith(href + "/"));
 
@@ -23,25 +23,27 @@ export function Shell({ nav, brand, sub, user, restaurantSlug, theme, children }
     router.refresh();
   };
 
-  const links = (dark: boolean) => (
-    <nav className="space-y-1" aria-label="Main">
+  const links = (dark: boolean) => {
+    let lastGroup = "";
+    return <nav className="tm-nav space-y-1" aria-label="Main">
       {nav.map((n) => {
         const active = isActive(n.href, path);
-        return (
-          <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
-            className={cx("group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition duration-300",
-              dark
-                ? active ? "bg-white/10 text-white shadow-[inset_3px_0_0_#f08a96]" : "text-[#e3c1c6] hover:bg-white/[.06] hover:text-white"
-                : active ? "bg-brand-soft text-brand-deep shadow-[inset_3px_0_0_#087653]" : "text-mute hover:bg-brand-soft/60 hover:text-ink")}>
-            <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-base transition",
-              dark ? (active ? "border-[#f08a96]/30 bg-[#f08a96]/15" : "border-white/10 bg-white/5") : (active ? "border-brand/25 bg-surface" : "border-line bg-surface"))} aria-hidden>{n.icon}</span>
+        const heading = n.group && n.group !== lastGroup ? <p key={"group-" + n.group} className="tm-nav-group">{n.group}</p> : null;
+        lastGroup = n.group || lastGroup;
+        return <div key={n.href}>{heading}
+          <Link href={n.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
+            className={cx("tm-nav-link group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition duration-300",
+              dark ? active ? "is-active text-white" : "text-emerald-50/75 hover:bg-white/[.07] hover:text-white"
+              : active ? "is-active text-emerald-950" : "text-mute hover:bg-emerald-50 hover:text-emerald-950")}>
+            <span className={cx("tm-nav-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-base transition",
+              dark ? (active ? "border-emerald-300/30 bg-emerald-300/15" : "border-white/10 bg-white/5") : (active ? "border-emerald-300/50 bg-white" : "border-line bg-surface"))} aria-hidden>{n.icon}</span>
             <span className="flex-1">{n.label}</span>
-            {active && <span className={cx("h-1.5 w-1.5 rounded-full", dark ? "bg-[#f08a96] shadow-[0_0_10px_#f08a96]" : "bg-brand")} />}
+            {active && <span className="tm-nav-dot h-1.5 w-1.5 rounded-full bg-emerald-300" />}
           </Link>
-        );
+        </div>;
       })}
-    </nav>
-  );
+    </nav>;
+  };
 
   const pill = "rounded-full border border-brand/25 bg-surface px-3 py-1.5 text-[10px] font-medium tracking-wider text-brand-deep transition hover:bg-brand hover:text-[#ffffff]";
 
@@ -68,7 +70,17 @@ export function Shell({ nav, brand, sub, user, restaurantSlug, theme, children }
         </div>
         <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu" className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink">{open ? "✕" : "☰"}</button>
       </header>
-      {open && <div className="border-b border-line bg-surface p-4 lg:hidden">{links(false)}<button onClick={logout} className="mt-3 rounded-lg px-3 py-2 text-sm text-mute">↪ Sign out</button></div>}
+      {open && <>
+        <button className="tm-drawer-backdrop lg:hidden" aria-label="Close navigation" onClick={() => setOpen(false)} />
+        <aside className="tm-mobile-drawer tm-dark lg:hidden" aria-label="Mobile navigation">
+          <div className="mb-7 flex items-start justify-between">
+            <Link href="/" onClick={() => setOpen(false)}><p className="font-display text-2xl text-white">Tap<span className="gold-text">Menu</span> <span className="text-sm text-emerald-300">3D</span></p><p className="mt-1 text-xs text-emerald-100/60">{brand}</p></Link>
+            <button onClick={() => setOpen(false)} aria-label="Close menu" className="rounded-xl border border-white/15 px-3 py-2 text-white">✕</button>
+          </div>
+          {links(true)}
+          <div className="mt-auto border-t border-white/10 pt-4 text-xs text-emerald-100/65"><p className="truncate">{user}</p><p className="mt-1 uppercase tracking-widest text-emerald-300">{sub}</p><button onClick={logout} className="mt-3 rounded-xl border border-white/15 px-3 py-2 text-white transition hover:bg-white/10">↪ Sign out</button></div>
+        </aside>
+      </>}
 
       <main className="min-w-0 p-4 sm:p-6 lg:p-8">
         {isDemo && (
