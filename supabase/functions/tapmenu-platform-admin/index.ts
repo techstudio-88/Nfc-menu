@@ -17,6 +17,23 @@ Deno.serve(async(req:Request)=>{
  let b:Record<string,unknown>;try{b=await req.json()}catch{return json({error:"Invalid JSON"},400)}
  const view=String(b.view??"overview"),action=String(b.action??"");
  if(action){
+  if(action==="createRestaurant"){
+   const name=String(b.restaurantName??"").trim().slice(0,160),ownerName=String(b.ownerName??"").trim().slice(0,120),username=String(b.username??"").trim().toLowerCase(),password=String(b.password??""),slug=slugify(String(b.slug??b.restaurantName??"")),planId=String(b.planId??""),days=Math.max(1,Math.min(3650,Number(b.durationDays)||30));
+   if(name.length<2||ownerName.length<2||!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)||password.length<8||password.length>128||!/^[0-9a-f-]{36}$/i.test(planId))return json({error:"Enter restaurant, owner, username, password (8+ chars), and plan"},400);
+   const {data:plan}=await admin.from("subscription_plans").select("id").eq("id",planId).eq("is_active",true).maybeSingle();if(!plan)return json({error:"Active plan not found"},400);
+   const email=username+"@accounts.tapmenu.invalid";const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:ownerName,username}});if(createError||!created.user)return json({error:createError?.message??"Could not create owner"},409);
+   const ownerId=created.user.id;const {error:registryError}=await admin.schema("tapmenu_private").from("login_usernames").insert({username,user_id:ownerId,account_type:"owner"});if(registryError){await admin.auth.admin.deleteUser(ownerId);return json({error:registryError.code==="23505"?"Username already taken":registryError.message},409);}
+   const cleanup=async()=>{await admin.from("restaurants").delete().eq("primary_owner_user_id",ownerId);await admin.auth.admin.deleteUser(ownerId)};
+   const {data:restaurant,error:re}=await admin.from("restaurants").insert({name,slug,status:"active",primary_owner_user_id:ownerId,legal_name:name,plan_id:planId}).select("id,slug,name").single();if(re||!restaurant){await cleanup();return json({error:re?.message??"Restaurant creation failed"},400);}
+   const {error:me}=await admin.from("restaurant_members").insert({restaurant_id:restaurant.id,user_id:ownerId,role:"owner",is_active:true});if(me){await cleanup();return json({error:me.message},400);}
+   const {error:se}=await admin.from("restaurant_settings").insert({restaurant_id:restaurant.id,settings:{},currency:"INR",timezone:"Asia/Kolkata"});if(se){await cleanup();return json({error:se.message},400);}
+   const {error:su}=await admin.from("subscriptions").insert({restaurant_id:restaurant.id,plan_id:planId,status:"active",starts_at:new Date().toISOString(),current_period_end:new Date(Date.now()+days*86400000).toISOString()});if(su){await cleanup();return json({error:su.message},400);}
+   const {data:station,error:st}=await admin.from("kitchen_stations").insert({restaurant_id:restaurant.id,name:"Kitchen"}).select("id").single();if(st||!station){await cleanup();return json({error:st?.message??"Kitchen setup failed"},400);}
+   const {error:cat}=await admin.from("menu_categories").insert({restaurant_id:restaurant.id,name:"Menu",station_id:station.id});if(cat){await cleanup();return json({error:cat.message},400);}
+   await admin.schema("tapmenu_private").from("login_usernames").update({restaurant_id:restaurant.id}).eq("username",username);
+   const {error:au}=await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurant.id,action:"restaurant.created",target_type:"restaurant",target_id:restaurant.id,metadata:{owner_username:username,plan_id:planId,duration_days:days}});if(au){await cleanup();return json({error:"Audit write failed"},500);}
+   return json({ok:true,restaurantId:restaurant.id,restaurantSlug:restaurant.slug,ownerUsername:username,subscriptionEndsAt:new Date(Date.now()+days*86400000).toISOString()});
+  }
   if(action==="reviewAccessRequest"){
    const id=String(b.id??"");const status=String(b.status??"");
    const {data:request,error}=await admin.from("workspace_access_requests").select("*").eq("id",id).maybeSingle();
