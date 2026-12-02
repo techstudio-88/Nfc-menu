@@ -40,3 +40,10 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      - name: Install Chromium for browser regression
+        run: npx playwright install --with-deps chromium
+      - name: Run Supabase auth and API-boundary browser tests
+        run: npm run test:e2e
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://xzagpzpnwiqsqlzziiak.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Q51tzZiPdanjr_Y9OqOiSw_zN8QDMTB
