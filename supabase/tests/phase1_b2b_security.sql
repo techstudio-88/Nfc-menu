@@ -62,6 +62,9 @@ begin
   if not has_schema_privilege('service_role', 'tapmenu_private', 'usage') then
     raise exception 'service role must have private schema usage for trusted bootstrap';
   end if;
+  if position('Initial platform admin is already provisioned' in pg_get_functiondef('tapmenu_private.bootstrap_platform_admin(uuid,text)'::regprocedure)) = 0 then
+    raise exception 'platform admin bootstrap must be one-time';
+  end if;
 end;
 $$;
 
