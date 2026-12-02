@@ -84,12 +84,11 @@ begin
     raise exception 'platform admin bootstrap audit event missing';
   end if;
 
-  -- Guest-facing SECURITY DEFINER RPCs are anonymous-only; signed-in tenant
-  -- users must use authenticated tenant APIs instead of privileged guest entry points.
+  -- Guest order/assistance/tracking RPCs are anonymous-only. Public-menu read
+  -- remains available to authenticated sessions so signed-in owners can scan QR codes.
   if has_function_privilege('authenticated', 'public.create_public_assistance(text,text,text,text,text)', 'execute')
     or has_function_privilege('authenticated', 'public.get_guest_order_status(text)', 'execute')
     or has_function_privilege('authenticated', 'public.get_public_asset(uuid,boolean)', 'execute')
-    or has_function_privilege('authenticated', 'public.get_public_menu(text)', 'execute')
     or has_function_privilege('authenticated', 'public.place_guest_order(text,text,jsonb,text,text,text,text,text)', 'execute')
     or has_function_privilege('authenticated', 'public.quote_public_coupon(text,text,bigint)', 'execute')
     or has_function_privilege('authenticated', 'public.resolve_public_table(text,text,text)', 'execute')
