@@ -108,17 +108,17 @@ function Restaurants() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-[200px] flex-1">
               <p className="font-display text-2xl text-white">{r.name} <Badge tone={r.status === "active" ? "green" : "red"}>{r.status}</Badge></p>
-              <p className="text-xs text-neutral-500">/r/{r.slug} · {r.owner} · joined {new Date(r.createdAt).toLocaleDateString()}</p>
+              <p className="text-xs text-neutral-500">/r/{r.slug} · owner @{r.owner} · joined {new Date(r.createdAt).toLocaleDateString()}</p>
             </div>
             <div className="text-xs text-neutral-400">
               <p>{r.branches} branches · {r.tables} tables · {r.items} dishes · {r.employees} staff</p>
-              <p>{r.orders30} orders · {formatMoney(r.revenue30, "INR")} (30d)</p>
+              <p>{r.orders30} orders · {formatMoney(r.revenue30, "INR")} (30d)</p><p>Subscription ends: {r.periodEnd ? new Date(r.periodEnd).toLocaleDateString() : "Not set"}</p>
             </div>
             <Select aria-label="Plan" className="!w-auto" value={r.planId ?? ""} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: e.target.value, status: r.subStatus ?? "active" }, "Plan updated")}>
               {(pl.data?.rows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
             <Select aria-label="Subscription status" className="!w-auto" value={r.subStatus ?? "active"} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: r.planId, status: e.target.value }, "Subscription updated")}>
-              {["trialing", "active", "past_due", "cancelled"].map((s) => <option key={s}>{s}</option>)}
+              {["trialing", "active", "past_due", "cancelled", "expired"].map((s) => <option key={s} disabled={s === "expired"}>{s}</option>)}
             </Select>
             <label className="flex items-center gap-2 text-xs text-neutral-300"><Toggle checked={r.status === "active"} onChange={(v) => run({ action: "setStatus", restaurantId: r.id, status: v ? "active" : "suspended" }, v ? "Restaurant activated" : "Restaurant suspended")} label={`${r.name} active`} /> {r.status === "active" ? "active" : "suspended"}</label>
           </div>
