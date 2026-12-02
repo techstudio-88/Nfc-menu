@@ -113,11 +113,17 @@ Deno.serve(async(req:Request)=>{
    if(!/^[0-9a-f-]{36}$/i.test(rid)||!/^[0-9a-f-]{36}$/i.test(planId))return json({error:"Invalid plan assignment"},400);
    const {data:plan}=await admin.from("subscription_plans").select("id").eq("id",planId).eq("is_active",true).maybeSingle();
    if(!plan)return json({error:"Active subscription plan not found"},404);
-   const {error}=await admin.from("subscriptions").upsert({restaurant_id:rid,plan_id:planId,status,current_period_end:new Date(Date.now()+30*86400000).toISOString()},{onConflict:"restaurant_id"});
+   const durationProvided=b.durationDays!==undefined&&b.durationDays!==null&&String(b.durationDays)!=="";
+   const durationDays=durationProvided?Number(b.durationDays):null;
+   if(durationProvided&&(!Number.isInteger(durationDays)||Number(durationDays)<1||Number(durationDays)>3650))return json({error:"Subscription duration must be 1 to 3650 days"},400);
+   const {data:existingSubscription}=await admin.from("subscriptions").select("current_period_end").eq("restaurant_id",rid).maybeSingle();
+   const currentPeriodEnd=durationProvided?new Date(Date.now()+Number(durationDays)*86400000).toISOString():existingSubscription?.current_period_end??null;
+   const {error}=await admin.from("subscriptions").upsert({restaurant_id:rid,plan_id:planId,status,current_period_end:currentPeriodEnd},{onConflict:"restaurant_id"});
    if(error)return json({error:error.message},400);
    const {error:restaurantError}=await admin.from("restaurants").update({plan_id:planId}).eq("id",rid);
    if(restaurantError)return json({error:restaurantError.message},400);
-   return json({ok:true});
+   await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:rid,action:"subscription.updated",target_type:"subscription",target_id:rid,metadata:{plan_id:planId,status,duration_days:durationDays}});
+   return json({ok:true,periodEnd:currentPeriodEnd});
   }
   if(action==="savePlan"){
    const id=String(b.id??"");
