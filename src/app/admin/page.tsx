@@ -113,7 +113,7 @@ function Restaurants() {
             </div>
             <div className="text-xs text-neutral-400">
               <p>{r.branches} branches · {r.tables} tables · {r.items} dishes · {r.employees} staff</p>
-              <p>{r.orders30} orders · {formatMoney(r.revenue30, "INR")} (30d)</p><p>Subscription ends: {r.periodEnd ? new Date(r.periodEnd).toLocaleDateString() : "Not set"}</p>
+              <p>{r.orders30} orders · {formatMoney(r.revenue30, "INR")} (30d)</p><p>Plan: <b className="text-amber-200">{r.planName ?? "No plan assigned"}</b> · {r.subStatus ?? "no subscription"}</p><p>Subscription ends: {r.periodEnd ? new Date(r.periodEnd).toLocaleDateString() : "Not set"} · <b className={r.daysRemaining !== null && r.daysRemaining <= 7 ? "text-amber-300" : "text-emerald-300"}>{r.daysRemaining === null ? "Days remaining unavailable" : r.daysRemaining === 0 ? "Expired" : `${r.daysRemaining} days left`}</b></p>
             </div>
             <Input aria-label={`Subscription duration days for ${r.name}`} className="!w-24" type="number" min="1" max="3650" value={durations[r.id] ?? "30"} onChange={(e) => setDurations(old=>({...old,[r.id]:e.target.value}))} />
             <Select aria-label="Plan" className="!w-auto" value={r.planId ?? ""} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: e.target.value, status: r.subStatus === "expired" ? "active" : r.subStatus ?? "active", durationDays: Number(durations[r.id] ?? "30") }, "Plan and subscription updated")}>
