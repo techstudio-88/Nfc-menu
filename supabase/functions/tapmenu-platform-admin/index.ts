@@ -49,13 +49,24 @@ Deno.serve(async(req:Request)=>{
     starts_at:new Date().toISOString(),current_period_end:new Date(Date.now()+14*86400000).toISOString(),
    });
    if(subscriptionError){await admin.from("restaurants").delete().eq("id",restaurant.id);await admin.auth.admin.deleteUser(ownerId);return json({error:subscriptionError.message},400);}
-   const {data:station}=await admin.from("kitchen_stations").insert({restaurant_id:restaurant.id,name:"Kitchen"}).select("id").single();
-   if(station){
-    const {data:cat}=await admin.from("menu_categories").insert({restaurant_id:restaurant.id,name:"Menu",station_id:station.id}).select("id").single();
-    if(cat)await admin.from("menu_items").insert([{restaurant_id:restaurant.id,category_id:cat.id,name:"Sample Paneer Dish",description:"Replace this sample with your menu",base_price_paise:19900,station_id:station.id}]);
+   const cleanup=async()=>{
+    await admin.from("restaurants").delete().eq("id",restaurant.id);
+    await admin.auth.admin.deleteUser(ownerId);
+   };
+   const {data:station,error:stationError}=await admin.from("kitchen_stations").insert({restaurant_id:restaurant.id,name:"Kitchen"}).select("id").single();
+   if(stationError||!station){await cleanup();return json({error:stationError?.message??"Could not create kitchen station"},400);}
+   const {data:cat,error:categoryError}=await admin.from("menu_categories").insert({restaurant_id:restaurant.id,name:"Menu",station_id:station.id}).select("id").single();
+   if(categoryError||!cat){await cleanup();return json({error:categoryError?.message??"Could not create starter menu"},400);}
+   const {error:menuError}=await admin.from("menu_items").insert([{restaurant_id:restaurant.id,category_id:cat.id,name:"Sample Paneer Dish",description:"Replace this sample with your menu",base_price_paise:19900,station_id:station.id}]);
+   if(menuError){await cleanup();return json({error:menuError.message},400);}
+   const {error:auditError}=await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurant.id,action:"restaurant.created",target_type:"restaurant",target_id:restaurant.id,metadata:{owner_email:ownerEmail,source_request:id}});
+   if(auditError){await cleanup();return json({error:"Could not write restaurant audit record"},500);}
+   const {error:requestUpdateError}=await admin.from("workspace_access_requests").update({status:"approved",admin_note:String(b.adminNote??"").slice(0,1000),reviewed_at:new Date().toISOString()}).eq("id",id);
+   if(requestUpdateError){
+    await admin.from("platform_audit_logs").delete().eq("restaurant_id",restaurant.id).eq("action","restaurant.created").eq("target_id",restaurant.id);
+    await cleanup();
+    return json({error:"Restaurant was rolled back because the access request could not be finalized"},500);
    }
-   await admin.from("workspace_access_requests").update({status:"approved",admin_note:String(b.adminNote??"").slice(0,1000),reviewed_at:new Date().toISOString()}).eq("id",id);
-   await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurant.id,action:"restaurant.created",target_type:"restaurant",target_id:restaurant.id,metadata:{owner_email:ownerEmail,source_request:id}});
    return json({ok:true,email:ownerEmail,restaurantSlug:restaurant.slug});
   }
   if(action==="setStatus"){
