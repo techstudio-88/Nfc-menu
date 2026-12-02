@@ -2,10 +2,12 @@ import { body, handle, HttpError } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
 
 export const POST=handle(async(req)=>{
- const b=await body<{slug:string;tableCode?:string;cardToken?:string;kind?:string;message?:string}>(req);
+ const b=await body<{slug?:string;tableCode?:string;cardToken?:string;kind?:string;message?:string}>(req);
+ const slug=String(b.slug??"").trim().toLowerCase();
+ if(!slug)throw new HttpError(400,"Restaurant slug is required.");
  const supabase=await createClient();
  const {data,error}=await supabase.rpc("create_public_assistance",{
-  p_slug:String(b.slug??"").toLowerCase(),p_table_code:b.tableCode??"",p_card_token:b.cardToken??"",
+  p_slug:slug,p_table_code:String(b.tableCode??""),p_card_token:String(b.cardToken??""),
   p_kind:["waiter","bill","water","help","payment"].includes(String(b.kind))?String(b.kind):"waiter",
   p_message:String(b.message??"").slice(0,500),
  });
