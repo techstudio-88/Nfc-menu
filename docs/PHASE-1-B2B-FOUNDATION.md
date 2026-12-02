@@ -1,7 +1,7 @@
 # TapMenu Phase 1 — greenfield Supabase backend
 
 ## Source of truth
-TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the source of truth. The implementation branch is `phase-1-secure-b2b-foundation`. The repository contains 49 migration files, matching the 49 migrations applied to the live project.
+TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the source of truth. The implementation branch is `phase-1-secure-b2b-foundation`. The repository contains 51 migration files, matching the 49 migrations applied to the live project.
 
 ## Database and security foundation
 - Supabase Auth owns identities and sessions; Next.js uses `@supabase/ssr`, secure cookies and `auth.getUser()`.
@@ -32,6 +32,8 @@ TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak`
 - `supabase/tests/phase1_b2b_security.sql`: passed against the live database.
 - `supabase/tests/phase1_operational_e2e.sql`: passed in a transaction and rolled back all fixtures. It covers tenant isolation, quota, guest orders/coupons, idempotency, invalid table/payment rejection, staff roles, disabled-user isolation and protected columns.
 - Username registration transaction test passed, including duplicate username rejection and role grants.
+- `supabase/tests/phase1_subscription_expiry.sql` passed; expired subscriptions remove tenant context and unpublish the public menu.
+- Live catalog audit: zero public foreign keys remain without a covering index.
 - Public RLS audit: zero unprotected public tables.
 - Vercel's deployment quota blocked a new Preview for the newest branch head; Production was not modified. The existing Ready Preview is older and is not considered validation of the current code.
 - Authenticated browser QA must be repeated against a new Preview using an authorized browser session.
