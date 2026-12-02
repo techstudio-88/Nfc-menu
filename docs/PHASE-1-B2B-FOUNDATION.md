@@ -43,3 +43,10 @@ TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak`
 - Configure a payment provider and signed webhook before enabling online gateway checkout. Cash and manual UPI remain available.
 - Deploy the latest branch to Preview and run real-account browser regression before merging/promoting.
 - The original 100-feature source PDF is not currently accessible in the Library/repository; do not infer or invent the missing feature checklist.
+
+
+## Cashier workspace regression fix (2026-12-02)
+- Added a dedicated `/cashier` route and role-scoped layout; cashier no longer enters the owner-only `/dashboard` layout.
+- Added `cashier` to the page guard and POS API authorization, and routed cashier login directly to `/cashier`.
+- Expanded unauthenticated Playwright coverage for `/cashier` and `/api/pos`.
+- Latest CI commit `008b0f3c6b55f199c963d8006e5a50ebc6243148` passed lint, typecheck, production build and all 7 Playwright tests.
