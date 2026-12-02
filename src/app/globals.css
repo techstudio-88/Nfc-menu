@@ -232,3 +232,6 @@ body{background:radial-gradient(900px 500px at 0% 0%,rgba(16,185,129,.09),transp
 .tm-help-fab:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(6,95,70,.36),0 0 34px rgba(16,185,129,.3)}
 @media(max-width:1023px){.tm-shell main{padding-bottom:calc(7rem + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.tm-card-icon{position:absolute;top:13px;right:14px;z-index:2;display:grid;place-items:center;width:32px;height:32px;border:1px solid rgba(16,185,129,.18);border-radius:11px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(226,250,238,.9));color:#087f5b;font-size:15px;box-shadow:0 5px 14px rgba(6,78,59,.08),0 0 16px rgba(16,185,129,.10);pointer-events:none;transition:transform .3s,box-shadow .3s}
+.tm-card:hover .tm-card-icon{transform:translateY(-2px) rotate(5deg);box-shadow:0 7px 18px rgba(6,78,59,.12),0 0 22px rgba(16,185,129,.18)}
