@@ -93,6 +93,7 @@ function Overview() {
 
 function Restaurants() {
   const toast = useToast();
+  const [durations,setDurations] = useState<Record<string,string>>({});
   const q = useAsync<any>(() => get("restaurants"), []);
   const pl = useAsync<any>(() => get("plans"), []);
   if (q.loading && !q.data) return <Loading />;
@@ -114,7 +115,8 @@ function Restaurants() {
               <p>{r.branches} branches · {r.tables} tables · {r.items} dishes · {r.employees} staff</p>
               <p>{r.orders30} orders · {formatMoney(r.revenue30, "INR")} (30d)</p><p>Subscription ends: {r.periodEnd ? new Date(r.periodEnd).toLocaleDateString() : "Not set"}</p>
             </div>
-            <Select aria-label="Plan" className="!w-auto" value={r.planId ?? ""} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: e.target.value, status: r.subStatus ?? "active" }, "Plan updated")}>
+            <Input aria-label={`Subscription duration days for ${r.name}`} className="!w-24" type="number" min="1" max="3650" value={durations[r.id] ?? "30"} onChange={(e) => setDurations(old=>({...old,[r.id]:e.target.value}))} />
+            <Select aria-label="Plan" className="!w-auto" value={r.planId ?? ""} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: e.target.value, status: r.subStatus === "expired" ? "active" : r.subStatus ?? "active", durationDays: Number(durations[r.id] ?? "30") }, "Plan and subscription updated")}>
               {(pl.data?.rows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
             <Select aria-label="Subscription status" className="!w-auto" value={r.subStatus ?? "active"} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: r.planId, status: e.target.value }, "Subscription updated")}>
