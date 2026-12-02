@@ -43,8 +43,8 @@
 - Username registry transaction test: passed, including duplicate-name rejection and service-role-only access.
 - Subscription-expiry regression: passed; an expired subscription removes owner membership context and unpublishes the customer menu.
 - Foreign-key index audit: zero public foreign keys remain without a covering index.
-- Latest branch CI on commit `15b568af1b63b6d17f02888caf643e4356b95de5` passed: lint, TypeScript, production build, Chromium install and all 7 Playwright browser tests. Cashier now has a dedicated `/cashier` workspace and POS order API permission, avoiding the owner-dashboard redirect loop.
-- The latest Ready Vercel Preview is behind this branch. A fresh deployment attempt on the fixed commit was blocked by Vercel's 100 deployments/day limit (retry after 24 hours); Production remains untouched.
+- Latest branch CI run #382 on commit `1562b165afa6bf01606012bd5b27f1a7f4c99e62` passed: lint, TypeScript, production build, Chromium install and all 7 Playwright browser tests. Customer assistance success/loading states and owner Overview motion are included; reduced-motion and low-power devices receive a lighter experience. Cashier has a dedicated `/cashier` workspace and POS order API permission.
+- The latest Ready Vercel Preview is commit `e5a3705d564b01bd6251ff4b8d288dc54e537cba`, 10 commits behind the tested branch head. A fresh Preview deployment was rejected by Vercel's 100 deployments/day quota (retry after 24 hours); Production remains untouched.
 - Connected-browser access could not be established in this session, and the older Preview cannot be treated as evidence for the latest code.
 
 ## Explicit release blockers
