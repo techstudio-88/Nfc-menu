@@ -12,19 +12,19 @@ export default async function Layout({ children }: { children: React.ReactNode }
       user={s.user.email}
       restaurantSlug={s.restaurant!.slug} theme={{ primary: s.restaurant!.primaryColor, accent: s.restaurant!.accentColor }}
       nav={[
-        { href: "/dashboard", label: "Overview", icon: "◈" },
-        { href: "/dashboard/orders", label: "Live orders", icon: "🔔" },
-        { href: "/dashboard/pos", label: "Counter POS", icon: "🧾" },
-        { href: "/dashboard/channels", label: "Order channels", icon: "🛵" },
-        { href: "/dashboard/menu", label: "Menu", icon: "🍕" },
-        { href: "/dashboard/venues", label: "Tables & NFC", icon: "📍" },
-        { href: "/dashboard/team", label: "Team & kitchen", icon: "👥" },
-        { href: "/dashboard/reports", label: "Reports", icon: "📈" },
-        { href: "/dashboard/inventory", label: "Inventory", icon: "📦" },
-        { href: "/dashboard/costing", label: "Costing & recipes", icon: "🧮" },
-        { href: "/dashboard/settings", label: "Settings", icon: "⚙" },
-        { href: "/kitchen", label: "Kitchen display ↗", icon: "🍳" },
-        { href: "/staff", label: "Floor panel ↗", icon: "🛎" },
+        { href: "/dashboard", label: "Overview", icon: "◈", group: "WORKSPACE" },
+        { href: "/dashboard/orders", label: "Live orders", icon: "🔔", group: "OPERATIONS" },
+        { href: "/dashboard/pos", label: "Counter POS", icon: "🧾", group: "OPERATIONS" },
+        { href: "/dashboard/channels", label: "Order channels", icon: "🛵", group: "OPERATIONS" },
+        { href: "/dashboard/menu", label: "Menu", icon: "🍕", group: "RESTAURANT" },
+        { href: "/dashboard/venues", label: "Tables & NFC", icon: "📍", group: "RESTAURANT" },
+        { href: "/dashboard/team", label: "Team & kitchen", icon: "👥", group: "RESTAURANT" },
+        { href: "/dashboard/reports", label: "Reports", icon: "📈", group: "INSIGHTS" },
+        { href: "/dashboard/inventory", label: "Inventory", icon: "📦", group: "INSIGHTS" },
+        { href: "/dashboard/costing", label: "Costing & recipes", icon: "🧮", group: "INSIGHTS" },
+        { href: "/dashboard/settings", label: "Settings", icon: "⚙", group: "MANAGEMENT" },
+        { href: "/kitchen", label: "Kitchen display ↗", icon: "🍳", group: "PANELS" },
+        { href: "/staff", label: "Floor panel ↗", icon: "🛎", group: "PANELS" },
       ]}
     >
       {children}
