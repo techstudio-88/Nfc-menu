@@ -72,6 +72,12 @@ export default function Overview() {
         }
       />
       <AlertBar rt={rt} />
+      {Number.isFinite(s.data?.subscription?.daysRemaining) && s.data.subscription.daysRemaining <= 7 && (
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3">
+          <div><p className="text-sm font-semibold text-amber-100">{s.data.subscription.daysRemaining === 0 ? "Subscription expiry notice" : `Your plan expires in ${s.data.subscription.daysRemaining} day${s.data.subscription.daysRemaining === 1 ? "" : "s"}`}</p><p className="mt-1 text-xs text-amber-100/70">Renew in time to keep your restaurant workspace running without interruption.</p></div>
+          <Link href="/dashboard/settings?tab=plan" className="rounded-full border border-amber-200/30 px-4 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/10">View plan & support →</Link>
+        </motion.section>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 0, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
 <Stat label="Today’s orders" value={d.today.orders} accent />
