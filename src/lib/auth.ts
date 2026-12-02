@@ -6,7 +6,7 @@ import { employees, restaurantMembers, restaurants, users } from "@/db/schema";
 import { HttpError } from "@/lib/api";
 
 const COOKIE = "tm_session";
-const SECRET = process.env.AUTH_SECRET || process.env.DATABASE_URL + "::tapmenu-dev-secret";
+const SECRET = process.env.AUTH_SECRET ?? "";
 const MAX_AGE = 60 * 60 * 24 * 14;
 
 export function hashPassword(pw: string) {
@@ -23,7 +23,12 @@ export function verifyPassword(pw: string, stored: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const sign = (payload: string) => createHmac("sha256", SECRET).update(payload).digest("base64url");
+const signingSecret = () => {
+  if (SECRET.length < 32) throw new Error("AUTH_SECRET must be configured with at least 32 characters.");
+  return SECRET;
+};
+
+const sign = (payload: string) => createHmac("sha256", signingSecret()).update(payload).digest("base64url");
 
 export async function startSession(userId: string) {
   const exp = Math.floor(Date.now() / 1000) + MAX_AGE;
@@ -32,7 +37,7 @@ export async function startSession(userId: string) {
   jar.set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && process.env.INSECURE_COOKIES !== "1",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: MAX_AGE,
   });
@@ -62,11 +67,11 @@ export async function getSession(): Promise<Session | null> {
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  if (Number(exp) < Date.now() / 1000) return null;
+  if (!/^\\d+$/.test(exp) || !Number.isSafeInteger(Number(exp)) || Number(exp) < Date.now() / 1000) return null;
 
   const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
   if (!user || user.disabled) return null;
-  if (user.email.startsWith("demo-") && Date.now() - user.createdAt.getTime() > 24 * 60 * 60 * 1000) return null;
+  if (user.email.startsWith("demo-") && (process.env.NODE_ENV === "production" || Date.now() - user.createdAt.getTime() > 24 * 60 * 60 * 1000)) return null;
 
   const [m] = await db
     .select({
