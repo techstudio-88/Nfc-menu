@@ -1,5 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
+import { randomBytes, scryptSync } from "node:crypto";
 import { HttpError } from "@/lib/api";
+
+// Transitional password hash helper retained only for dormant legacy seed/admin modules.
+// Supabase Auth is the sole login credential verifier; this hash is never used to authenticate sessions.
+export function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
+}
 
 export type Session = {
   user: { id: string; email: string; name: string; platformRole: string };
