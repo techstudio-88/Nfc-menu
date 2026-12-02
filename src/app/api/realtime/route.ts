@@ -31,9 +31,6 @@ export const GET=handle(async(req)=>{
  const {data,error}=await query;
  if(error)throw new HttpError(500,"Could not load notifications.");
  const events=data??[];
- if(events.length){
-  await supabase.from("notifications").update({delivered_at:new Date().toISOString()}).in("id",events.map(e=>e.id)).eq("restaurant_id",t.restaurantId);
- }
  const cursor=events.length===50?Number(events[events.length-1].id):Math.max(since,latest);
  return {events:events.map(e=>({id:e.id,type:e.type,title:e.title,body:e.body,orderId:e.order_id,createdAt:e.created_at})),cursor,sound};
 });
