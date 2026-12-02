@@ -56,6 +56,12 @@ begin
   if has_function_privilege('anon', 'tapmenu_private.bootstrap_platform_admin(uuid,text)', 'execute') then
     raise exception 'anon must not bootstrap platform admins';
   end if;
+  if not has_function_privilege('service_role', 'tapmenu_private.bootstrap_platform_admin(uuid,text)', 'execute') then
+    raise exception 'service role admin bootstrap grant missing';
+  end if;
+  if not has_schema_privilege('service_role', 'tapmenu_private', 'usage') then
+    raise exception 'service role must have private schema usage for trusted bootstrap';
+  end if;
 end;
 $$;
 
