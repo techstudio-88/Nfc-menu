@@ -24,8 +24,8 @@ Restaurant owner/manager dashboard; platform console; username/password login; o
 - Guest menu read remains available to authenticated users as well as anon, so owners can open QR links while signed in.
 
 ## Release status
-- Latest source is on `phase-1-secure-b2b-foundation` and is being checked by GitHub Actions.
-- Vercel blocked a new Preview deployment at the daily 100-deployment quota. The existing Ready Preview is older than the latest source; Production remains untouched.
+- Latest source is on `phase-1-secure-b2b-foundation` at `450883703871b86c9846327650e1b1bc906279b9`; GitHub Actions passed lint, typecheck, production build and 7/7 Playwright tests.
+- Vercel blocked a fresh Preview deployment at the daily 100-deployment quota (retry after 24 hours). The existing Ready Preview is older than the latest source; Production remains untouched.
 - Authenticated browser regression must be repeated against a fresh Preview with an authorized session.
 - Supabase Auth leaked-password protection is still disabled.
 - Online gateway checkout/webhooks remain disabled pending provider credentials and signed webhook setup. Cash/manual UPI remain available.
