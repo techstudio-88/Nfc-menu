@@ -1,39 +1,40 @@
-# TapMenu username login and restaurant lifecycle
+# Username login and restaurant lifecycle
 
 ## Entry and login
 - `/` redirects directly to `/login`.
-- The only public application login form contains Username and Password.
-- Public signup, demo, password-recovery and set-password entry points redirect to login.
-- Username is normalized to lowercase. Restaurant owners and staff use internal Auth email aliases in the reserved `accounts.tapmenu.invalid` domain; customers never see or use these aliases.
-- The existing verified Platform Admin may continue using the verified email as the username until a dedicated alias is assigned.
-- Supabase Auth owns the persistent session and refresh lifecycle. The app does not issue a separate legacy session cookie.
+- The login form contains only Username and Password.
+- Public signup, demo, forgot-password and set-password routes redirect to login.
+- Restaurant owner and staff usernames are normalized to lowercase and use internal aliases in the reserved `accounts.tapmenu.invalid` domain. Customers never see or use these aliases.
+- The existing verified Platform Admin continues to sign in using the verified email in the Username field.
+- Supabase Auth owns the persistent session and refresh lifecycle. No legacy custom session cookie is used.
 
 ## Platform Admin provisioning
-- Platform Admin → Create restaurant creates the restaurant, owner Auth user, owner membership, settings, kitchen station, starter category and subscription.
-- The administrator supplies restaurant name, public slug, owner name, unique username, initial password, plan and duration in days.
-- Auth's unique email constraint on the normalized synthetic alias prevents duplicate usernames across owners and staff.
-- The initial password is shown only in the creation result for the administrator to hand over securely. It is not stored in restaurant tables or application logs.
-- Email-based owner invitations are disabled for new restaurant provisioning.
+- Platform Admin → Create restaurant provisions restaurant, owner Auth user, owner membership, restaurant settings, initial kitchen station, starter category and subscription.
+- Admin supplies restaurant name, public slug, owner name, unique username, initial password, plan and subscription duration (1–3650 days).
+- A service-role-only RPC writes the username to the private global registry. Auth's unique email alias is a second uniqueness barrier.
+- Initial password is displayed only in the successful creation result; it is not stored in restaurant tables or application logs.
+- Email-based owner invitation approval is disabled; new restaurant access is provisioned by Platform Admin through Create restaurant.
 
 ## Owner and staff
-- Owner sign-in routes directly to `/dashboard` (Overview).
-- Owner creates staff accounts with a unique username, password, display name and role.
-- Staff roles route to their role workspace: kitchen → `/kitchen`, waiter → `/staff`, cashier → `/dashboard/pos`, manager → `/dashboard`.
+- Owner sign-in routes directly to the restaurant Overview dashboard.
+- Owner creates staff accounts with unique username, password, display name and role.
+- Supported roles: Manager, Kitchen, Waiter and Cashier/POS. Each role routes to its relevant workspace.
 - Owner can reset passwords, change roles, assign kitchen stations, deactivate or remove staff.
-- Removing or deactivating a staff membership blocks the next server-side authorization check.
+- Staff Edge Function verifies owner membership, active restaurant status and active/unexpired subscription before every staff-management action.
+- Removing or deactivating staff blocks subsequent server-side authorization checks.
 
 ## Subscription and suspension enforcement
-- A restaurant is usable only when its status is active and its subscription is active/trialing with an explicit future `current_period_end`.
-- Platform Admin can suspend/reactivate the restaurant and change its plan/subscription.
-- The tenant context omits memberships when the subscription is expired or the restaurant is suspended. Server-side tenant routes consequently deny access even if a browser still holds a refreshable Auth session.
-- Public menu resolution returns no published menu for a suspended or expired restaurant.
+- Restaurant access requires active restaurant status and active/trialing subscription with an explicit future `current_period_end`.
+- Platform Admin can suspend/reactivate a restaurant, change plan/status and set a renewal duration.
+- Expired/suspended tenants lose workspace access even if the browser retains a refreshable Auth session.
+- Public menu resolution returns no published menu for expired/suspended restaurants.
 - Order inserts are rejected by a database trigger unless the restaurant subscription is active and unexpired.
 
 ## Customer menu, QR and NFC
-- Customer QR and NFC records point directly to `/r/<restaurant-slug>` with table/card query parameters.
-- The public route opens the restaurant menu directly; it does not route through a software marketing/onboarding screen.
-- The existing animated menu, item variants/customizations, guest ordering, bill/checkout methods, order tracking and assistance flows remain on the public menu.
+- QR/NFC records point directly to `/r/<restaurant-slug>` with table/card query parameters.
+- Customer scans/taps open the menu directly, without an intermediate software landing page.
+- Existing animated menu, 3D dish viewer, item variants/customizations, guest ordering, coupons, tracking, assistance and feedback remain on the public menu.
 
 ## Important limits
-- Online payment gateway checkout remains disabled until the restaurant's provider credentials and signed webhook are configured. Cash and manual UPI collection remain available.
-- The current Vercel deployment quota prevented publishing the newest Preview build during this change. The branch CI and local browser tests are the verification source until the new Preview is deployed.
+- Online gateway checkout is disabled until a provider and signed webhook are configured. Cash and manual UPI are supported.
+- The newest source has passed SQL security and operational tests. Fresh Vercel Preview deployment and authenticated browser regression remain release gates.
