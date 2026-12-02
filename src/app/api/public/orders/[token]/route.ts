@@ -1,11 +1,11 @@
 import { body, handle, HttpError } from "@/lib/api";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (_req, ctx) => {
   const { token } = await ctx.params;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase.rpc("get_guest_order_status", { p_public_token: token });
   if (error) throw new HttpError(500, "Could not load order status.");
   if (!data) throw new HttpError(404, "Order not found.");
