@@ -30,7 +30,6 @@ Deno.serve(async(req:Request)=>{
    const {error:su}=await admin.from("subscriptions").insert({restaurant_id:restaurant.id,plan_id:planId,status:"active",starts_at:new Date().toISOString(),current_period_end:new Date(Date.now()+days*86400000).toISOString()});if(su){await cleanup();return json({error:su.message},400);}
    const {data:station,error:st}=await admin.from("kitchen_stations").insert({restaurant_id:restaurant.id,name:"Kitchen"}).select("id").single();if(st||!station){await cleanup();return json({error:st?.message??"Kitchen setup failed"},400);}
    const {error:cat}=await admin.from("menu_categories").insert({restaurant_id:restaurant.id,name:"Menu",station_id:station.id});if(cat){await cleanup();return json({error:cat.message},400);}
-   await admin.schema("tapmenu_private").from("login_usernames").update({restaurant_id:restaurant.id}).eq("username",username);
    const {error:au}=await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurant.id,action:"restaurant.created",target_type:"restaurant",target_id:restaurant.id,metadata:{owner_username:username,plan_id:planId,duration_days:days}});if(au){await cleanup();return json({error:"Audit write failed"},500);}
    return json({ok:true,restaurantId:restaurant.id,restaurantSlug:restaurant.slug,ownerUsername:username,subscriptionEndsAt:new Date(Date.now()+days*86400000).toISOString()});
   }
