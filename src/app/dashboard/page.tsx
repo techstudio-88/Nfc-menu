@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { api, useRealtime, type RtEvent } from "@/lib/client";
 import { formatMoney } from "@/lib/pricing";
@@ -12,6 +12,11 @@ type A = { currency: string; days: number; today: { orders: number; revenue: num
 
 export default function Overview() {
   const toast = useToast();
+  const [motionLite, setMotionLite] = useState(false);
+  useEffect(() => {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    setMotionLite(window.matchMedia("(prefers-reduced-motion: reduce)").matches || (nav.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2);
+  }, []);
   const [days, setDays] = useState(7);
   const [feed, setFeed] = useState<RtEvent[]>([]);
   const a = useAsync<A>(() => api<A>(`/api/owner/analytics?days=${days}`), [days]);
@@ -49,7 +54,7 @@ export default function Overview() {
     : [];
 
   return (
-    <div>
+    <div data-motion-lite={motionLite ? "1" : "0"}>
       <PageHeader
         title="Overview"
         sub={`${s.data?.restaurant.name ?? ""} · today at a glance`}
@@ -68,7 +73,7 @@ export default function Overview() {
       />
       <AlertBar rt={rt} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 0, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 0, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
 <Stat label="Today’s orders" value={d.today.orders} accent />
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 1, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
