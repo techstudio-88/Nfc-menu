@@ -36,16 +36,17 @@ export const POST = handle(async (req, ctx) => {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ?? "local";
 
   if (action === "login") {
-    const email = String(b.email ?? "").trim().toLowerCase();
+    const username = String(b.username ?? "").trim().toLowerCase();
     const password = String(b.password ?? "");
-    if (!email || !password || password.length > 1024) throw new HttpError(400, "Enter a valid email and password.");
-    throttle(`login:${ip}:${email}`);
+    if (!/^[a-z0-9][a-z0-9._@-]{2,79}$/.test(username) || !password || password.length > 1024) throw new HttpError(400, "Enter your username and password.");
+    throttle("login:" + ip + ":" + username);
+    const email = username.includes("@") ? username : username + "@accounts.tapmenu.invalid";
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new HttpError(401, "Incorrect email or password.");
+    if (error) throw new HttpError(401, "Incorrect username or password.");
     const s = await getSession();
     if (!s) {
       await supabase.auth.signOut({ scope: "local" });
-      throw new HttpError(403, "This account is not enabled for a TapMenu workspace.");
+      throw new HttpError(403, "This account is disabled, suspended or has an expired subscription. Contact your TapMenu administrator.");
     }
     return { ok: true, home: homeFor(s) };
   }
