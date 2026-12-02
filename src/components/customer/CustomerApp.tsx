@@ -46,6 +46,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
   const [intro, setIntro] = useState(true);
   const [minIntro, setMinIntro] = useState(false);
   const [cat, setCat] = useState<string>("");
+  const [menuSearch, setMenuSearch] = useState("");
   const [dish, setDish] = useState<MenuItemFull | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -157,7 +158,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
     if (cats.length && !cats.some((c) => c.id === cat)) setCat(cats[0].id);
   }, [cats, cat]);
 
-  const visible = useMemo(() => (cat === "__picks" ? items.filter((i) => i.featured) : items.filter((i) => i.categoryId === cat)), [items, cat]);
+  const visible = useMemo(() => (cat === "__picks" ? items.filter((i) => i.featured) : items.filter((i) => i.categoryId === cat)).filter((i) => !menuSearch.trim() || tr(i, lang).toLowerCase().includes(menuSearch.trim().toLowerCase()) || trDesc(i, lang).toLowerCase().includes(menuSearch.trim().toLowerCase())), [items, cat, menuSearch, lang]);
   const count = cart.reduce((a, l) => a + l.qty, 0);
   const brandColors = themeColors(data?.restaurant.primaryColor, data?.restaurant.accentColor);
   const brandPrimary = brandColors.primary;
@@ -364,9 +365,17 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
           </header>
 
           <button onClick={() => { setAssistMsg(""); setAssistError(false); setAssistOpen((v) => !v); }} aria-label="Open table help" aria-expanded={assistOpen} className="fixed bottom-5 right-5 z-[10001] inline-flex items-center gap-2 rounded-full border border-white/20 bg-gradient-to-br from-emerald-700 to-emerald-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_12px_38px_rgba(3,74,49,.35)] transition hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(3,74,49,.42)] active:scale-95"><span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-base">?</span> Help</button>
+          {/* quick menu search */}
+          <section className="mx-auto max-w-5xl px-4 pt-6">
+            <label className="flex items-center gap-3 rounded-2xl border c-line bg-[var(--card)] px-4 py-3.5 shadow-[0_12px_32px_-26px_var(--brand)] transition focus-within:ring-2 focus-within:ring-[var(--brand)]/30">
+              <span className="text-xl c-muted" aria-hidden="true">⌕</span>
+              <input value={menuSearch} onChange={(e) => setMenuSearch(e.target.value)} placeholder="Search dishes, drinks and desserts…" aria-label="Search menu" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:opacity-60" />
+              {menuSearch && <button type="button" onClick={() => setMenuSearch("")} className="rounded-full px-2 py-1 text-xs c-muted hover:bg-black/5">Clear</button>}
+            </label>
+          </section>
           {/* category navigation */}
-          <nav className="sticky top-0 z-30 border-y c-line bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] backdrop-blur-xl" aria-label="Categories">
-            <div className="no-scrollbar mx-auto flex max-w-3xl gap-1 overflow-x-auto px-3">
+          <nav className="sticky top-0 z-30 mt-5 border-y c-line bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] backdrop-blur-xl" aria-label="Categories">
+            <div className="no-scrollbar mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3">
               {cats.map((c) => (
                 <button key={c.id} onClick={() => setCat(c.id)} aria-current={cat === c.id} className={`relative shrink-0 px-4 py-3.5 text-sm font-medium transition ${cat === c.id ? "c-fg" : "c-muted"}`}>
                   {c.name}
@@ -376,7 +385,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
             </div>
           </nav>
 
-          <main className="mx-auto max-w-3xl px-4 pt-6" style={{ perspective: 1400 }}>
+          <main className="mx-auto max-w-5xl px-4 pt-6" style={{ perspective: 1400 }}>
             {cats.length === 0 ? (
               <div className="py-24 text-center">
                 <p className="font-display text-3xl">Menu coming soon</p>
@@ -391,7 +400,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
                   exit={lite ? { opacity: 0 } : { opacity: 0, rotateX: 10, y: -24, scale: 0.97 }}
                   transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
                   style={{ transformOrigin: "50% 0%" }}
-                  className="grid gap-6 sm:grid-cols-2"
+                  className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
                 >
                   {visible.map((it, i) => (
                     <DishCard key={it.id} item={it} lang={lang} currency={data.settings!.currency} T={T} lite={lite} index={i} onOpen={() => setDish(it)} />
