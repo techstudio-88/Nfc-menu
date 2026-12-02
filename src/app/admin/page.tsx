@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/pricing";
 import { Tabs, type Row } from "@/components/forms";
 import { Badge, Button, Card, Empty, ErrorState, Field, Input, Loading, Modal, PageHeader, Select, Stat, Textarea, Toggle, useAsync, useToast } from "@/components/ui";
 
-type Tab = "overview" | "access" | "restaurants" | "plans" | "payments" | "support" | "config";
+type Tab = "overview" | "create" | "access" | "restaurants" | "plans" | "payments" | "support" | "config";
 const get = (r: string) => api<any>(`/api/admin?r=${r}`);
 const post = (body: Row) => api("/api/admin", { body });
 
@@ -15,8 +15,9 @@ export default function Admin() {
   return (
     <div>
       <PageHeader title="Platform console" sub="Restaurants, subscriptions, revenue and support across TapMenu 3D." />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "overview", label: "Overview" }, { id: "access", label: "Access requests" }, { id: "restaurants", label: "Restaurants" }, { id: "plans", label: "Plans" }, { id: "payments", label: "Payments" }, { id: "support", label: "Support" }, { id: "config", label: "Configuration" }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "overview", label: "Overview" }, { id: "create", label: "Create restaurant" }, { id: "access", label: "Access requests" }, { id: "restaurants", label: "Restaurants" }, { id: "plans", label: "Plans" }, { id: "payments", label: "Payments" }, { id: "support", label: "Support" }, { id: "config", label: "Configuration" }]} />
       {tab === "overview" && <Overview />}
+      {tab === "create" && <CreateRestaurant />}
       {tab === "access" && <AccessRequests />}
       {tab === "restaurants" && <Restaurants />}
       {tab === "plans" && <Plans />}
@@ -25,6 +26,38 @@ export default function Admin() {
       {tab === "config" && <Config />}
     </div>
   );
+}
+
+
+function CreateRestaurant() {
+  const toast=useToast();
+  const plans=useAsync<any>(()=>get("plans"),[]);
+  const [form,setForm]=useState({restaurantName:"",slug:"",ownerName:"",username:"",password:"",planId:"",durationDays:"30"});
+  const [busy,setBusy]=useState(false);
+  const [created,setCreated]=useState<any>(null);
+  const update=(key:string,value:string)=>setForm(old=>({...old,[key]:value}));
+  const submit=async()=>{
+    setBusy(true);setCreated(null);
+    try{const result:any=await post({action:"createRestaurant",...form,durationDays:Number(form.durationDays)});setCreated(result);toast("Restaurant workspace created");setForm({restaurantName:"",slug:"",ownerName:"",username:"",password:"",planId:form.planId,durationDays:"30"});}
+    catch(e){toast(e instanceof Error?e.message:"Could not create restaurant","err");}
+    finally{setBusy(false);}
+  };
+  return <div className="max-w-3xl space-y-5">
+    <Card className="space-y-4">
+      <div><h2 className="font-display text-2xl text-white">Create a restaurant workspace</h2><p className="mt-1 text-sm text-neutral-400">Create the owner login and activate a subscription. Credentials are shown once after creation.</p></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Restaurant name"><Input value={form.restaurantName} onChange={e=>{update("restaurantName",e.target.value);if(!form.slug)update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));}} placeholder="The Olive Kitchen"/></Field>
+        <Field label="Public menu slug"><Input value={form.slug} onChange={e=>update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,""))} placeholder="the-olive-kitchen"/></Field>
+        <Field label="Owner full name"><Input value={form.ownerName} onChange={e=>update("ownerName",e.target.value)}/></Field>
+        <Field label="Owner username"><Input value={form.username} onChange={e=>update("username",e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,""))} placeholder="olive.owner"/></Field>
+        <Field label="Initial password"><Input type="text" value={form.password} onChange={e=>update("password",e.target.value)} placeholder="At least 8 characters"/></Field>
+        <Field label="Subscription plan"><Select value={form.planId} onChange={e=>update("planId",e.target.value)}><option value="">Select plan</option>{(plans.data?.rows??[]).filter((p:any)=>p.active).map((p:any)=><option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+        <Field label="Subscription duration (days)"><Input type="number" min="1" max="3650" value={form.durationDays} onChange={e=>update("durationDays",e.target.value)}/></Field>
+      </div>
+      <Button variant="primary" className="w-full sm:w-auto" busy={busy} disabled={!form.restaurantName||!form.ownerName||!form.username||!form.password||!form.planId} onClick={submit}>Create restaurant + owner login</Button>
+    </Card>
+    {created&&<Card className="space-y-3 border border-emerald-500/30"><h3 className="font-display text-xl text-white">Workspace created</h3><p className="text-sm text-neutral-300">Menu: /r/{created.restaurantSlug}</p><p className="text-sm text-neutral-300">Subscription ends: {new Date(created.subscriptionEndsAt).toLocaleString()}</p><div className="grid gap-2 sm:grid-cols-2"><Field label="Owner username"><Input readOnly value={created.ownerUsername}/></Field><Field label="Initial password"><Input readOnly value={form.password||"Password supplied during creation"}/></Field></div><p className="text-xs text-neutral-500">Copy the username and the password you supplied before leaving this page.</p></Card>}
+  </div>;
 }
 
 function Spark({ data, label }: { data: number[]; label: string }) {
