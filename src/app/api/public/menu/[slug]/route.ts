@@ -22,7 +22,7 @@ export const GET = handle(async (req, ctx) => {
 
   const payload = data as unknown as {
     restaurant: { id: string; name: string; slug: string; tagline: string; logo_asset_id: string | null; cover_asset_id: string | null; primary_color: string; accent_color: string; theme: string; default_language: string; languages: string[] };
-    settings: { currency: string; timezone: string; tax_rate_bps: number; tax_label: string; service_charge_bps: number; ordering_enabled: boolean; payment_methods: { cash?: boolean; upi?: boolean; card?: boolean } } | null;
+    settings: { currency: string; timezone: string; tax_rate_bps: number; tax_label: string; service_charge_bps: number; fee_paise: number; fee_label: string; auto_discount_bps: number; ordering_enabled: boolean; payment_methods: { cash?: boolean; upi?: boolean; card?: boolean } } | null;
     categories: ( { id: string; name: string; description: string; translations: Record<string, { name?: string; description?: string }>; sort: number; items: PublicItem[] } )[];
   };
 
@@ -65,7 +65,7 @@ export const GET = handle(async (req, ctx) => {
     suspended: false,
     settings: {
       currency: s?.currency ?? "INR", taxRateBps: s?.tax_rate_bps ?? 0, taxLabel: s?.tax_label ?? "Tax",
-      serviceChargeBps: s?.service_charge_bps ?? 0, feeCents: 0, feeLabel: "Fee", autoDiscountBps: 0,
+      serviceChargeBps: s?.service_charge_bps ?? 0, feeCents: s?.fee_paise ?? 0, feeLabel: s?.fee_label ?? "Fee", autoDiscountBps: s?.auto_discount_bps ?? 0,
       orderingEnabled: s?.ordering_enabled ?? true,
       paymentMethods: Object.entries((s?.payment_methods ?? { cash: true, upi: true }) as { cash?: boolean; upi?: boolean; card?: boolean }).filter(([, enabled]) => enabled).map(([method]) => method),
     },
