@@ -152,10 +152,20 @@ begin
  if n<>0 then raise exception 'Disabled user retained tenant access'; end if;
  if tapmenu_private.is_platform_admin() then raise exception 'Disabled platform admin retained privileges'; end if;
 
- -- Active owner still resolves tenant context.
+ -- Active owner still resolves tenant context and can update only safe settings fields.
  perform set_config('request.jwt.claim.sub',u1::text,true);
  ctx:=public.get_my_tapmenu_context();
  if ctx->>'user_id'<>u1::text then raise exception 'Tenant context failed: %',ctx; end if;
+ update public.restaurants set tagline='QA tagline' where id=r1;
+ get diagnostics n=row_count;
+ if n<>1 then raise exception 'Owner could not update safe restaurant branding'; end if;
+ update public.restaurant_settings set tax_rate_bps=600 where restaurant_id=r1;
+ get diagnostics n=row_count;
+ if n<>1 then raise exception 'Owner could not update allowed restaurant settings'; end if;
+ begin
+  update public.restaurants set status='suspended' where id=r1;
+  raise exception 'Owner was able to change restaurant status';
+ exception when insufficient_privilege then null; end;
  select used_count into n from public.coupons where restaurant_id=r1 and code='TEST10';
  if n<>1 then raise exception 'Coupon use count should be one, got %',n; end if;
 end $$;
