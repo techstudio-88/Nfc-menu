@@ -95,8 +95,6 @@ Deno.serve(async(req:Request)=>{
   const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name,username}});
   if(createError||!created.user)return json({error:createError?.message??"Could not create staff account"},400);
   const userId=created.user.id;
-  const {error:usernameError}=await admin.schema("tapmenu_private").from("login_usernames").insert({username,user_id:userId,restaurant_id:restaurantId,account_type:"staff"});
-  if(usernameError){await admin.auth.admin.deleteUser(userId);return json({error:usernameError.code==="23505"?"That username is already taken. Choose another one.":usernameError.message},409);}
   const {error:memberError}=await admin.from("restaurant_members").insert({restaurant_id:restaurantId,user_id:userId,role,is_active:true});
   if(memberError){await admin.auth.admin.deleteUser(userId);return json({error:memberError.message},400)}
   const {error:employeeError}=await admin.from("employees").insert({restaurant_id:restaurantId,user_id:userId,name,title:role,active:true,on_duty:true});
