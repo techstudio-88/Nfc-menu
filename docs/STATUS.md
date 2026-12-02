@@ -17,12 +17,12 @@ The application includes restaurant workspace access requests, platform-admin te
 
 ## Current verification
 
-- Supabase SQL security and operational transactional tests pass.
+- Supabase SQL security and operational transactional tests pass; 42 live migrations are reconciled.
 - All public database tables have RLS enabled.
 - All SECURITY DEFINER functions have a fixed search path.
 - Private asset storage is confirmed.
-- GitHub Actions lint, typecheck, production build, and Chromium Playwright auth/API-boundary tests passed on the latest Phase 1 branch head.
-- Latest READY Preview deployment is commit `8d53ff9`; a docs/test-only newer deployment hit Vercel's 100-deployment daily API quota. Production is untouched.
+- Latest branch CI is running; lint and typecheck passed, while production build and Playwright are pending.
+- Latest READY Preview is `https://nfc-menu-git-phase-1-secure-b2b-f-4ef57d-studiofreelance88-7527.vercel.app` at commit `b38cfa4`; later commits contain migration/test/docs changes. A new deployment hit Vercel's daily API quota. Production is untouched.
 - Live Preview browser QA still requires an authorized Vercel SSO session; the temporary bypass used during the attempted check has been revoked.
 
 ## Known remaining gates
