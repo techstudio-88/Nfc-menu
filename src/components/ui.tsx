@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 
@@ -119,8 +119,28 @@ export const STATUS_TONE: Record<string, "neutral" | "amber" | "rose" | "green" 
   cancelled: "red",
 };
 
+function cardText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  return Children.toArray(node).map((child) => isValidElement(child) ? cardText((child.props as { children?: ReactNode }).children) : cardText(child as ReactNode)).join(" ").toLowerCase();
+}
+function cardGlyph(text: string): string {
+  if (/revenue|sales|earning|payment|invoice|price|cost|money|mrr|gmv/.test(text)) return "₹";
+  if (/order|kitchen|prepar|delivery|table|booking/.test(text)) return "🧾";
+  if (/menu|dish|food|recipe|category|item/.test(text)) return "🍽️";
+  if (/stock|inventor|ingredient|supplier|waste/.test(text)) return "📦";
+  if (/team|staff|employee|member|role|access/.test(text)) return "👥";
+  if (/report|analytic|performance|trend|traffic|overview/.test(text)) return "📊";
+  if (/setting|config|brand|theme|workspace|profile/.test(text)) return "⚙️";
+  if (/restaurant|venue|branch|location/.test(text)) return "🏪";
+  if (/support|help|message|ticket/.test(text)) return "💬";
+  if (/plan|subscription|trial|billing/.test(text)) return "✦";
+  return "✧";
+}
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("tm-card rounded-2xl border border-line p-5", className)}>{children}</div>;
+  const glyph = cardGlyph(cardText(children));
+  return <div className={cx("tm-card rounded-2xl border border-line p-5", className)}>
+    <span className="tm-card-icon" aria-hidden="true">{glyph}</span>{children}
+  </div>;
 }
 
 export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
