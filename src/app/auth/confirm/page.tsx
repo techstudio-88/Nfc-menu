@@ -18,7 +18,15 @@ export default function AuthConfirmPage() {
     const params = new URLSearchParams(window.location.search);
     const tokenHash = params.get("token_hash");
     const type = params.get("type");
+    const code = params.get("code");
     const next = safeNext(params.get("next"));
+
+    if (code) {
+      const query = new URLSearchParams({ code, next });
+      setVerifyUrl(`/api/auth/confirm?${query.toString()}`);
+      setMessage("Your secure sign-in is ready. Continue to finish account setup.");
+      return () => { active = false; };
+    }
 
     if (tokenHash && type) {
       const query = new URLSearchParams({ token_hash: tokenHash, type, next });
