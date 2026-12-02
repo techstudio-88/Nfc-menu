@@ -1,0 +1,134 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+const slugify=(s:string)=>s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),auth=req.headers.get("Authorization")??"";
+ if(!url||!anon||!service||!auth.startsWith("Bearer "))return json({error:"Authentication unavailable"},401);
+ const user=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false}});
+ const {data:authData,error:authErr}=await user.auth.getUser();
+ if(authErr||!authData.user||!authData.user.email_confirmed_at)return json({error:"Verified sign-in required"},401);
+ const {data:context,error:ctxErr}=await user.rpc("get_my_tapmenu_context");
+ if(ctxErr||!(context as any)?.is_platform_admin)return json({error:"Platform administrator access required"},403);
+ const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ let b:Record<string,unknown>;try{b=await req.json()}catch{return json({error:"Invalid JSON"},400)}
+ const view=String(b.view??"overview"),action=String(b.action??"");
+ if(req.method==="POST"){
+  if(action==="reviewAccessRequest"){
+   const id=String(b.id??"");const status=String(b.status??"");
+   const {data:request,error}=await admin.from("workspace_access_requests").select("*").eq("id",id).maybeSingle();
+   if(error||!request)return json({error:"Access request not found"},404);
+   if(request.status!=="pending")return json({error:"Request already reviewed"},409);
+   if(status==="rejected"){
+    const {error:e}=await admin.from("workspace_access_requests").update({status:"rejected",admin_note:String(b.adminNote??"").slice(0,1000),reviewed_at:new Date().toISOString()}).eq("id",id);
+    if(e)return json({error:e.message},400);return json({ok:true});
+   }
+   if(status!=="approved")return json({error:"Choose approve or reject"},400);
+   const ownerEmail=String(request.email).trim().toLowerCase();
+   const {data:invite,error:inviteError}=await admin.auth.admin.inviteUserByEmail(ownerEmail,{data:{display_name:request.name}});
+   if(inviteError||!invite.user)return json({error:inviteError?.message??"Could not invite owner"},400);
+   const ownerId=invite.user.id;
+   const name=String(request.restaurant_name).trim().slice(0,160);
+   const slug=slugify(String(b.slug??name));
+   if(!slug)return json({error:"Invalid restaurant slug"},400);
+   const {data:restaurant,error:createError}=await admin.from("restaurants").insert({
+    name,slug,status:"active",primary_owner_user_id:ownerId,legal_name:name,
+   }).select("id,slug,name").single();
+   if(createError||!restaurant){await admin.auth.admin.deleteUser(ownerId);return json({error:createError?.message??"Restaurant creation failed"},400);}
+   const {error:memberError}=await admin.from("restaurant_members").insert({restaurant_id:restaurant.id,user_id:ownerId,role:"owner",is_active:true});
+   if(memberError){await admin.from("restaurants").delete().eq("id",restaurant.id);await admin.auth.admin.deleteUser(ownerId);return json({error:memberError.message},400);}
+   const {error:settingsError}=await admin.from("restaurant_settings").insert({restaurant_id:restaurant.id,settings:{},currency:"INR",timezone:"Asia/Kolkata"});
+   if(settingsError){await admin.from("restaurants").delete().eq("id",restaurant.id);await admin.auth.admin.deleteUser(ownerId);return json({error:settingsError.message},400);}
+   const {data:station}=await admin.from("kitchen_stations").insert({restaurant_id:restaurant.id,name:"Kitchen"}).select("id").single();
+   if(station){
+    const {data:cat}=await admin.from("menu_categories").insert({restaurant_id:restaurant.id,name:"Menu",station_id:station.id}).select("id").single();
+    if(cat)await admin.from("menu_items").insert([{restaurant_id:restaurant.id,category_id:cat.id,name:"Sample Paneer Dish",description:"Replace this sample with your menu",base_price_paise:19900,station_id:station.id}]);
+   }
+   await admin.from("workspace_access_requests").update({status:"approved",admin_note:String(b.adminNote??"").slice(0,1000),reviewed_at:new Date().toISOString()}).eq("id",id);
+   await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurant.id,action:"restaurant.created",target_type:"restaurant",target_id:restaurant.id,metadata:{owner_email:ownerEmail,source_request:id}});
+   return json({ok:true,email:ownerEmail,restaurantSlug:restaurant.slug});
+  }
+  if(action==="setStatus"){
+   const id=String(b.restaurantId??""),status=String(b.status??"");
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!["active","suspended","cancelled"].includes(status))return json({error:"Invalid request"},400);
+   const {error}=await admin.from("restaurants").update({status}).eq("id",id);
+   if(error)return json({error:error.message},400);
+   await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:id,action:"restaurant.status_changed",target_type:"restaurant",target_id:id,metadata:{status}});
+   return json({ok:true});
+  }
+  if(action==="setPlan"){
+   const rid=String(b.restaurantId??""),planId=String(b.planId??""),status=["trialing","active","past_due","canceled"].includes(String(b.status))?String(b.status):"active";
+   if(!/^[0-9a-f-]{36}$/i.test(rid)||!/^[0-9a-f-]{36}$/i.test(planId))return json({error:"Invalid plan assignment"},400);
+   const {error}=await admin.from("subscriptions").upsert({restaurant_id:rid,plan_id:planId,status,current_period_end:new Date(Date.now()+30*86400000).toISOString()},{onConflict:"restaurant_id"});
+   if(error)return json({error:error.message},400);return json({ok:true});
+  }
+  if(action==="savePlan"){
+   const id=String(b.id??"");
+   const limits={maxBranches:Math.max(1,Number(b.maxBranches)||1),maxTables:Math.max(1,Number(b.maxTables)||1),maxMenuItems:Math.max(1,Number(b.maxMenuItems)||1),maxEmployees:Math.max(1,Number(b.maxEmployees)||1)};
+   const values={code:String(b.code??"").trim().toLowerCase(),name:String(b.name??"").trim(),price_paise:Math.max(0,Math.round(Number(b.priceCents)||0)),billing_interval:"monthly",limits,features:[],is_active:b.active!==false};
+   if(!values.code||!values.name)return json({error:"Code and name required"},400);
+   const result=/^[0-9a-f-]{36}$/i.test(id)?await admin.from("subscription_plans").update(values).eq("id",id):await admin.from("subscription_plans").insert(values);
+   if(result.error)return json({error:result.error.message},400);return json({ok:true});
+  }
+  if(action==="replySupport"){
+   const {error}=await admin.from("support_requests").update({reply:String(b.reply??"").slice(0,2000),status:["answered","closed","open"].includes(String(b.status))?String(b.status):"answered"}).eq("id",String(b.id??""));
+   if(error)return json({error:error.message},400);return json({ok:true});
+  }
+  if(action==="setConfig"){
+   const key=String(b.key??"").slice(0,60);if(!key)return json({error:"Key required"},400);
+   const {error}=await admin.from("platform_config").upsert({key,value:b.value??"",updated_at:new Date().toISOString(),updated_by:authData.user.id},{onConflict:"key"});
+   if(error)return json({error:error.message},400);return json({ok:true});
+  }
+  return json({error:"Unknown admin action"},400);
+ }
+ if(view==="plans"){
+  const {data,error}=await admin.from("subscription_plans").select("*").order("price_paise");
+  if(error)return json({error:error.message},400);
+  return json({rows:(data??[]).map(p=>({id:p.id,code:p.code,name:p.name,priceCents:p.price_paise,maxBranches:p.limits?.maxBranches??1,maxTables:p.limits?.maxTables??10,maxMenuItems:p.limits?.maxMenuItems??50,maxEmployees:p.limits?.maxEmployees??5,active:p.is_active,features:p.features}))});
+ }
+ if(view==="accessRequests"){const {data,error}=await admin.from("workspace_access_requests").select("*").order("created_at",{ascending:false}).limit(200);if(error)return json({error:error.message},400);return json({rows:data??[]});}
+ if(view==="restaurants"){
+  const {data,error}=await admin.from("restaurants").select("*,subscriptions(*,subscription_plans(*)),restaurant_members(user_id,role,is_active)").order("created_at",{ascending:false});
+  if(error)return json({error:error.message},400);
+  const rows=[];
+  for(const r of data??[]){
+   const owner=(r.restaurant_members??[]).find((m:any)=>m.role==="owner"&&m.is_active);
+   const ownerUser=owner?await admin.auth.admin.getUserById(owner.user_id):null;
+   const [branches,tables,items,employees,orders]=await Promise.all([
+    admin.from("branches").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
+    admin.from("tables").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
+    admin.from("menu_items").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
+    admin.from("employees").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
+    admin.from("orders").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id).gte("created_at",new Date(Date.now()-30*86400000).toISOString()),
+   ]);
+   rows.push({id:r.id,name:r.name,slug:r.slug,status:r.status,createdAt:r.created_at,planId:r.subscriptions?.plan_id??null,planName:r.subscriptions?.subscription_plans?.name??null,subStatus:r.subscriptions?.status??null,periodEnd:r.subscriptions?.current_period_end??null,branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0,orders30:orders.count??0,revenue30:0,owner:ownerUser?.data.user?.email??""});
+  }
+  return json({rows});
+ }
+ if(view==="support"){
+  const {data,error}=await admin.from("support_requests").select("*,restaurants(name)").order("created_at",{ascending:false}).limit(100);
+  if(error)return json({error:error.message},400);return json({rows:(data??[]).map(x=>({...x,restaurant:x.restaurants?.name??""}))});
+ }
+ if(view==="payments"){
+  const {data,error}=await admin.from("payment_records").select("*,orders(order_no),restaurants(name)").order("created_at",{ascending:false}).limit(200);
+  if(error)return json({error:error.message},400);return json({rows:(data??[]).map(x=>({id:x.id,restaurant:x.restaurants?.name??"",orderNo:x.orders?.order_no??0,method:x.method,provider:x.provider,amount:x.amount_paise,currency:x.currency,status:x.status,createdAt:x.created_at}))});
+ }
+ if(view==="config"){
+  const {data,error}=await admin.from("platform_config").select("*");if(error)return json({error:error.message},400);return json({rows:data??[]});
+ }
+ if(view==="overview"){
+  const [restaurants,orders,subscriptions,support]=await Promise.all([
+   admin.from("restaurants").select("id,status,created_at",{count:"exact"}),
+   admin.from("orders").select("id,status,total_paise,payment_status,created_at",{count:"exact"}),
+   admin.from("subscriptions").select("id,status,subscription_plans(price_paise)"),
+   admin.from("support_requests").select("id,status",{count:"exact"}),
+  ]);
+  const rest=restaurants.data??[],ord=orders.data??[],subs=subscriptions.data??[],sup=support.data??[];
+  const days=(rows:any[],field:string,n:number)=>{const map=new Map<string,number>();for(const row of rows){const day=String(row[field]).slice(0,10);map.set(day,(map.get(day)??0)+1)}return [...map].map(([day,count])=>({day,n:count})).sort((a,b)=>a.day.localeCompare(b.day))};
+  return json({restaurants:{total:restaurants.count??rest.length,active:rest.filter(x=>x.status==="active").length,suspended:rest.filter(x=>x.status==="suspended").length},orders:{orders:ord.filter(x=>x.status!=="cancelled").length,gmv:ord.filter(x=>x.payment_status==="paid").reduce((s,x)=>s+x.total_paise,0)},subscriptions:{mrr:subs.filter(x=>x.status==="active").reduce((s,x)=>s+(x.subscription_plans?.price_paise??0),0),trialing:subs.filter(x=>x.status==="trialing").length,active:subs.filter(x=>x.status==="active").length},signups:days(rest,"created_at",30),ordersTrend:days(ord,"created_at",14),openSupport:sup.filter(x=>x.status==="open").length});
+ }
+ return json({error:"Unknown view"},400);
+});
