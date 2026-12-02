@@ -77,6 +77,17 @@ begin
   if not has_schema_privilege('service_role', 'tapmenu_private', 'usage') then
     raise exception 'service role must have private schema usage for trusted bootstrap';
   end if;
+  if not has_function_privilege('service_role', 'public.register_tapmenu_username(text,uuid,uuid,text)', 'execute') then
+    raise exception 'service-role username registration grant missing';
+  end if;
+  if has_function_privilege('anon', 'public.register_tapmenu_username(text,uuid,uuid,text)', 'execute')
+    or has_function_privilege('authenticated', 'public.register_tapmenu_username(text,uuid,uuid,text)', 'execute') then
+    raise exception 'Untrusted roles must not register usernames';
+  end if;
+  if has_table_privilege('authenticated', 'tapmenu_private.login_usernames', 'select')
+    or has_table_privilege('anon', 'tapmenu_private.login_usernames', 'select') then
+    raise exception 'Username registry must remain private';
+  end if;
   if position('Initial platform admin is already provisioned' in pg_get_functiondef('tapmenu_private.bootstrap_platform_admin(uuid,text)'::regprocedure)) = 0 then
     raise exception 'platform admin bootstrap must be one-time';
   end if;
