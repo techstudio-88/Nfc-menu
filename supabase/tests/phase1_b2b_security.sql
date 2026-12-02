@@ -50,6 +50,21 @@ begin
   if has_function_privilege('anon', 'public.get_my_tapmenu_context()', 'execute') then
     raise exception 'anon must not execute Auth context function';
   end if;
+  if exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'get_my_tapmenu_context' and p.prosecdef
+  ) then
+    raise exception 'exposed Auth context RPC must not be SECURITY DEFINER';
+  end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'tapmenu_private' and p.proname = 'get_my_tapmenu_context' and p.prosecdef
+  ) then
+    raise exception 'private Auth context helper must be SECURITY DEFINER';
+  end if;
+  if position('tapmenu_private.get_my_tapmenu_context' in pg_get_functiondef('public.get_my_tapmenu_context()'::regprocedure)) = 0 then
+    raise exception 'exposed context RPC must delegate to private helper';
+  end if;
   if has_function_privilege('authenticated', 'tapmenu_private.bootstrap_platform_admin(uuid,text)', 'execute') then
     raise exception 'authenticated users must not bootstrap platform admins';
   end if;
