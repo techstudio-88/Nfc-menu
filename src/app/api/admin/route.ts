@@ -17,6 +17,9 @@ export const GET=handle(async(req)=>{
 export const POST=handle(async(req)=>{
   await requirePlatformAdmin();
   const payload=await body<Record<string,unknown>>(req);
+  if(payload.action==="reviewAccessRequest"&&payload.status==="approved"){
+    payload.redirectTo=`${req.nextUrl.origin}/auth/confirm?next=/set-password`;
+  }
   const supabase=await createClient();
   const {data,error}=await supabase.functions.invoke("tapmenu-platform-admin",{body:payload});
   if(error)throw new HttpError(502,error.message);
