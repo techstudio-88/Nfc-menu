@@ -16,8 +16,9 @@
 - Added a one-time trusted platform-admin bootstrap function that is executable only by `service_role`, requires an existing Auth user with a verified email and active profile, refuses to add a second bootstrap admin, and writes an audit-log event. It is not callable by anon/authenticated clients.
 - Added SQL assertions for Auth context and bootstrap grants, plus a GitHub Actions quality workflow for install/lint/typecheck/build.
 - Vercel preview environment has only the Supabase public URL and publishable key for this branch; no Production environment variables were changed.
-- A Vercel preview deployment for commit `0539bbeac980ab0a7bd55b26d6cc0f4458c3ac3a` reached READY. Its build log confirms Next.js compilation, TypeScript build validation and static generation completed.
-- A GitHub Actions quality workflow now runs dependency installation, ESLint, TypeScript checking and production build for the Phase 1 pull request. The current workflow run is still in progress; previous duplicate runs were cancelled during workflow cleanup.
+- Eight Supabase migrations are recorded as applied, including the one-time audited admin bootstrap and SECURITY INVOKER context-RPC isolation.
+- Vercel Preview deployment for commit `f3864d824b6aa2c31666884584b8132ecce4c102` reached READY; the build logs confirm Next.js compilation, TypeScript validation and static generation completed.
+- GitHub Actions run `46835471699` for commit `f3864d824b6aa2c31666884584b8132ecce4c102` completed successfully: dependency installation, focused Phase 1 ESLint, whole-project TypeScript check and production build all passed.
 
 ## Remaining blockers — Phase 1 is NOT complete
 
