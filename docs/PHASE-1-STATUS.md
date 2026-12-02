@@ -43,8 +43,8 @@
 - Username registry transaction test: passed, including duplicate-name rejection and service-role-only access.
 - Subscription-expiry regression: passed; an expired subscription removes owner membership context and unpublishes the customer menu.
 - Foreign-key index audit: zero public foreign keys remain without a covering index.
-- Latest branch CI on the current code changes is being checked; see GitHub Actions for the exact commit/run status.
-- The latest Ready Vercel Preview is behind this branch. A new Preview deployment was blocked by Vercel's 100 deployments/day limit; Production remains untouched.
+- Latest branch CI on commit `450883703871b86c9846327650e1b1bc906279b9` passed: lint, TypeScript, production build, Chromium install and all 7 Playwright browser tests.
+- The latest Ready Vercel Preview is behind this branch. A fresh deployment attempt on the fixed commit was blocked by Vercel's 100 deployments/day limit (retry after 24 hours); Production remains untouched.
 - Connected-browser access could not be established in this session, and the older Preview cannot be treated as evidence for the latest code.
 
 ## Explicit release blockers
