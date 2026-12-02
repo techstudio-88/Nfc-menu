@@ -12,16 +12,19 @@
 - Legacy shared-passcode `/api/yug-admin` endpoint is retired (HTTP 410).
 - Production demo workspace creation is disabled.
 - Supabase SSR browser/server clients and Next.js 16 `proxy.ts` session-refresh foundation are committed.
+- Added `public.get_my_tapmenu_context()`: a caller-scoped `auth.uid()` RPC that returns only the signed-in user's active profile status, platform-admin flag and restaurant memberships; it accepts no caller-supplied user or tenant ID.
+- Added a trusted platform-admin bootstrap function that is executable only by `service_role`, requires an existing Auth user with a verified email and active profile, and is not callable by anon/authenticated clients. The service role has private-schema usage only for this server-side operation.
+- Added SQL assertions for Auth context and bootstrap grants, plus a GitHub Actions quality workflow for install/lint/typecheck/build.
 - Vercel preview environment has only the Supabase public URL and publishable key for this branch; no Production environment variables were changed.
 - A Vercel preview deployment for commit `0539bbeac980ab0a7bd55b26d6cc0f4458c3ac3a` reached READY. Its build log confirms Next.js compilation, TypeScript build validation and static generation completed.
-- A GitHub Actions workflow now runs dependency installation, ESLint, TypeScript checking and production build on Phase 1 pushes and PRs.
+- A GitHub Actions quality workflow now runs dependency installation, ESLint, TypeScript checking and production build for the Phase 1 pull request. The current workflow run is still in progress; previous duplicate runs were cancelled during workflow cleanup.
 
 ## Remaining blockers — Phase 1 is NOT complete
 
 ### 1. Supabase Auth has not been cut over
 - The application login still authenticates against the legacy Drizzle `users` table and custom `tm_session` cookie.
 - Supabase SSR clients and proxy refresh are not yet connected to the application's login/logout/authorization flow.
-- No Auth users currently exist in the Supabase project; the `auth.users`, `profiles`, B2B `restaurants`, and `restaurant_members` tables currently have zero rows.
+- No Auth users currently exist in the Supabase project; the `auth.users`, `profiles`, B2B `restaurants`, and `restaurant_members` tables currently have zero rows. Consequently the verified operator bootstrap has not yet been exercised end-to-end.
 - No verified operator Auth identity exists in the project, so the trusted platform-admin allowlist is empty.
 
 ### 2. The legacy application database is not connected to this deployment
