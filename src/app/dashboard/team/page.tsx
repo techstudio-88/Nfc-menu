@@ -89,6 +89,7 @@ function AddStaff({ onClose, onDone }: { onClose: () => void; onDone: () => void
   const [f, setF] = useState({ name: "", username: "", password: "", role: "waiter" });
   const [busy, setBusy] = useState(false);
   const go = async () => {
+    if (f.name.trim().length < 2 || f.username.length < 3 || f.password.length < 10) { toast("Enter a name, unique username and password of at least 10 characters.", "err"); return; }
     setBusy(true);
     try {
       await api("/api/owner/team", { body: f });
@@ -104,9 +105,9 @@ function AddStaff({ onClose, onDone }: { onClose: () => void; onDone: () => void
       <div className="space-y-4">
         <Field label="Full name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
         <Field label="Unique username"><Input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} placeholder="e.g. rahul.kitchen" /></Field>
-        <Field label="Password" hint="At least 8 characters. Share securely with your staff member."><Input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
+        <Field label="Password" hint="At least 10 characters. Share securely with your staff member."><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
         <Field label="Role" hint="Kitchen → kitchen display · Waiter → floor panel · Manager → full dashboard">
-          <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option><option value="manager">Manager</option></Select>
+          <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option><option value="manager">Manager</option><option value="cashier">Cashier / POS</option></Select>
         </Field>
         <Button variant="primary" className="w-full" busy={busy} onClick={go}>Create employee</Button>
       </div>
