@@ -20,8 +20,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   }
   const { data, error } = await supabase.storage.from(asset.bucket).createSignedUrl(asset.path, 60 * 30);
   if (error || !data?.signedUrl) return new Response("Asset unavailable", { status: 404 });
-  return Response.redirect(data.signedUrl, {
+  return new Response(null, {
     status: 302,
-    headers: { "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff" },
+    headers: { Location: data.signedUrl, "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff" },
   });
 }
