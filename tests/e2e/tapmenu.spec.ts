@@ -1,18 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-test("application opens directly to username and password login", async ({ page }) => {
+test("application opens on the TapMenu marketing landing page", async ({ page }) => {
   const root = await page.goto("/");
   expect(root?.status()).toBe(200);
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
-  await expect(page.getByLabel("Username")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
-  await expect(page.getByLabel("Email")).toHaveCount(0);
-  await expect(page.getByRole("link")).toHaveCount(0);
-  for (const path of ["/signup", "/forgot-password", "/set-password", "/demo", "/cashier"]) {
-    await page.goto(path);
-    await expect(page).toHaveURL(/\/login$/);
-  }
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: /Every table/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Get started/ }).first()).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("link", { name: /Explore live demo/ })).toHaveAttribute("href", "/demo");
 });
 
 test("unauthenticated auth context is empty and never creates a legacy session", async ({ request }) => {
