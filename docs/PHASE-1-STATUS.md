@@ -1,38 +1,59 @@
 # TapMenu Phase 1 — current implementation status
 
-## Completed in the Phase 1 branch
-- Supabase B2B foundation migrations applied to project `xzagpzpnwiqsqlzziiak`.
-- Eight public tables have RLS enabled; private platform-admin allowlist is not exposed to client roles.
-- Tenant membership helpers use `auth.uid()`; at most one active owner membership is enforced by a unique partial index.
-- Database smoke test passed against the live Supabase database.
-- Legacy `AUTH_SECRET` fallback derived from `DATABASE_URL` removed. The legacy app now fails closed unless `AUTH_SECRET` is at least 32 characters.
-- Production session cookies are always Secure and HttpOnly.
+## Completed and verified
+
+- Supabase B2B foundation migrations are applied to project `xzagpzpnwiqsqlzziiak`.
+- Eight public B2B tables have RLS enabled and 17 public policies are installed.
+- Private platform-admin allowlist is in a non-exposed schema, with no client-role table grants or policies.
+- Tenant helper functions use `auth.uid()`; a partial unique index enforces at most one active owner per restaurant.
+- The SQL security smoke-test block completed without raising an exception against the live database.
+- Legacy `AUTH_SECRET` fallback derived from `DATABASE_URL` was removed; legacy signed-cookie code fails closed unless a 32+ character secret is configured.
+- Production cookies in the legacy session implementation are HttpOnly and Secure.
 - Legacy shared-passcode `/api/yug-admin` endpoint is retired (HTTP 410).
-- Demo workspace creation is disabled in production and is shown only when explicitly enabled outside production with `TAPMENU_SEED_DEMO=true`.
-- GitHub changes are on `phase-1-secure-b2b-foundation`; draft PR #2 is open.
-- Vercel preview-only variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are configured for this branch; Production was not changed.
-- Pinned `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.114.0 dependencies added.
-- Added separate browser and server Supabase clients plus a Next.js 16 `proxy.ts` that refreshes sessions through `auth.getClaims()`; this is an integration foundation, not yet the active application login.
+- Production demo workspace creation is disabled.
+- Supabase SSR browser/server clients and Next.js 16 `proxy.ts` session-refresh foundation are committed.
+- Vercel preview environment has only the Supabase public URL and publishable key for this branch; no Production environment variables were changed.
+- A Vercel preview deployment for commit `0539bbeac980ab0a7bd55b26d6cc0f4458c3ac3a` reached READY. Its build log confirms Next.js compilation, TypeScript build validation and static generation completed.
+- A GitHub Actions workflow now runs dependency installation, ESLint, TypeScript checking and production build on Phase 1 pushes and PRs.
 
-## Not complete — do not deploy as a completed auth migration
-- The Next.js app still authenticates against the legacy Drizzle `users` table and custom `tm_session` cookie. Supabase Auth is not yet integrated into the app.
-- Existing application routes still query the legacy Drizzle tables. The new Supabase `restaurants` / `restaurant_members` schema is not a drop-in replacement: column sets, role names and linked application tables differ.
-- No verified operator Supabase Auth user has been supplied/identified, so no Super Admin allowlist row has been provisioned.
-- Supabase public URL and publishable key are configured only for the Phase 1 preview branch. No service-role/secret key is configured; no trusted server-side admin credential is available.
-- The app login and authorization still use the legacy Drizzle users and custom `tm_session` cookie. The new Supabase clients are not yet wired into the login flow.
-- No full legacy data migration or dual-read/dual-write compatibility layer has been implemented.
-- Build/typecheck and browser E2E have not passed. The previous local dependency installation timed out; current Vercel status check for the branch commit is pending.
+## Remaining blockers — Phase 1 is NOT complete
 
-## Required next implementation steps
-1. Verify the deployment's Supabase Auth URL and anon key configuration without exposing secret values; provision server-only service-role credentials through the deployment's encrypted environment settings only if needed for trusted admin operations.
-2. Identify and verify the initial operator Auth user out-of-band, then provision exactly one private platform-admin allowlist record through a trusted database-owner operation.
-3. Design and execute a reversible migration mapping legacy users, restaurants, memberships, employees and dependent records to Auth UUIDs while preserving stable restaurant IDs or introducing an explicit mapping.
-4. Implement Supabase SSR cookie handling, refresh-token rotation, logout/revocation and per-request user validation.
-5. Migrate login, admin, staff creation/invitations and tenant authorization together; do not leave any alternate admin credential path.
-6. Run clean install, build, typecheck, security tests and end-to-end regression tests for guest menu, customer ordering, POS, kitchen, staff, payments, QR/NFC, and platform admin before merge.
+### 1. Supabase Auth has not been cut over
+- The application login still authenticates against the legacy Drizzle `users` table and custom `tm_session` cookie.
+- Supabase SSR clients and proxy refresh are not yet connected to the application's login/logout/authorization flow.
+- No Auth users currently exist in the Supabase project; the `auth.users`, `profiles`, B2B `restaurants`, and `restaurant_members` tables currently have zero rows.
+- No verified operator Auth identity exists in the project, so the trusted platform-admin allowlist is empty.
 
-## Security notes
-- The Owner ID is an identifier, never a password or bearer credential.
+### 2. The legacy application database is not connected to this deployment
+- The Vercel project currently has no `DATABASE_URL` or `AUTH_SECRET` environment variable configured. The only configured variables are the two public Supabase values scoped to this preview branch.
+- The Supabase project contains the new B2B foundation tables, but not the legacy application tables used by the current Drizzle application (users, branches, tables, menu, orders, employees, payments, etc.).
+- Existing application routes still use the legacy Drizzle schema. The new B2B schema is not a drop-in replacement.
+- There is no verified source database connection or complete legacy data export available to migrate. Do not point the existing application at the new Supabase database or change production settings until schema/data migration is prepared and validated.
+
+### 3. Browser and end-to-end verification is blocked
+- The preview deployment is protected by Vercel SSO. A read-only browser smoke test was redirected to Vercel login for the homepage and API routes, so the actual TapMenu login page and application authorization responses could not be tested.
+- The existing Playwright E2E suite depends on the legacy database and demo workspace provisioning. It cannot be run against the current empty Supabase B2B project.
+- Vercel build success is not evidence that runtime database-backed workflows or Supabase Auth are working.
+
+### 4. Security follow-up
+- Supabase Security Advisor reports one INFO-level finding because the private platform-admin allowlist intentionally has RLS enabled with no client policies. This is the intended deny-by-default configuration; it must remain inaccessible to anon/authenticated roles.
+- No service-role key or database password has been copied into source control or chat.
+
+## Required completion sequence
+
+1. Obtain a verified connection to the existing legacy application database (or a complete authorized data export) and map every legacy table, foreign key, user, restaurant and staff relationship.
+2. Provision the required encrypted runtime variables in the Phase 1 Preview environment only, including a real database connection and a 32+ character `AUTH_SECRET` if legacy compatibility is retained during migration. Do not invent credentials.
+3. Implement a reversible identity mapping from legacy users to Supabase Auth UUIDs; handle legacy scrypt password hashes safely (force password reset or another explicitly verified migration strategy rather than assuming Supabase can consume them).
+4. Connect login, logout, session refresh, account recovery, staff invitation/creation, tenant context and role checks to Supabase Auth and the B2B schema. Remove the custom-cookie path only after all app routes use the new verified identity context.
+5. Verify the initial platform operator out-of-band, create the Auth user through the trusted flow, then provision the private allowlist row through a database-owner/service-role operation. Never derive admin status from editable user metadata or email domain alone.
+6. Migrate/bridge the full legacy app schema and preserve menu, ordering, POS, kitchen, staff, payments, QR and NFC records before switching application queries.
+7. Resolve preview SSO access for authorized testing, run the GitHub quality workflow, Supabase security SQL tests and full Playwright regression suite, and verify runtime logs and tenant-isolation tests.
+8. Update the PR evidence and close Phase 1 only after every gate above is green. Do not merge or promote the current preview as a completed authentication migration.
+
+## Security invariants
+
+- Owner IDs are identifiers, never passwords or bearer credentials.
 - No public signup or user-editable metadata may grant platform-admin privileges.
-- Service-role credentials must remain server-only.
-- Persistent login must use revocable refresh sessions, not a never-expiring signed identity cookie.
+- Service-role credentials and database passwords remain server-only and encrypted.
+- Persistent sessions must use revocable Supabase refresh sessions, not a never-expiring signed identity cookie.
+- Tenant data access must be scoped and enforced by authenticated identity plus database RLS, not by client-supplied restaurant IDs alone.
