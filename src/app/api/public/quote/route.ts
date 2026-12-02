@@ -47,13 +47,11 @@ export const POST=handle(async(req)=>{
  let couponError:string|null=null;
  const code=String(b.couponCode??"").trim().toUpperCase();
  if(code){
-  const {data:c}=await supabase.from("coupons").select("code,kind,value,min_subtotal_paise,max_uses,used_count,expires_at,active")
-   .eq("restaurant_id",payload.restaurant.id).eq("code",code).maybeSingle();
-  if(!c||!c.active)couponError="That coupon code is not valid.";
-  else if(c.expires_at&&new Date(c.expires_at)<new Date())couponError="That coupon has expired.";
-  else if(c.max_uses!==null&&c.used_count>=c.max_uses)couponError="That coupon has been fully redeemed.";
-  else if(subtotal<c.min_subtotal_paise)couponError="Your order does not reach the coupon minimum.";
-  else coupon={code:c.code,kind:c.kind,value:c.value,minSubtotal:c.min_subtotal_paise};
+  const {data:couponResult,error:couponQueryError}=await supabase.rpc("quote_public_coupon",{p_slug:slug,p_code:code,p_subtotal:subtotal});
+  if(couponQueryError)throw new HttpError(500,"Could not validate this coupon.");
+  const result=couponResult as {error?:string;code?:string;kind?:string;value?:number;min_subtotal_paise?:number}|null;
+  if(result?.error)couponError=result.error;
+  else if(result?.code&&result.kind&&typeof result.value==="number")coupon={code:result.code,kind:result.kind,value:result.value,minSubtotal:result.min_subtotal_paise??0};
  }
  const totals=computeTotals(subtotal,{
   taxRateBps:s?.tax_rate_bps??0,serviceChargeBps:s?.service_charge_bps??0,
