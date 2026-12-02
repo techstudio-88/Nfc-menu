@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { body, handle, HttpError } from "@/lib/api";
 import { requireTenant } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { CHANNELS } from "@/lib/channels";
+import { CHANNELS } from "@/lib/channelMeta";
 import type { OrderInput } from "@/lib/orders";
 
 export const POST=handle(async(req)=>{
