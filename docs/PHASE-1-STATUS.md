@@ -1,55 +1,60 @@
-# TapMenu Phase 1 — current implementation status
+# TapMenu Phase 1 — live implementation status
 
-## Greenfield backend decision
+## Source of truth
+- GitHub repository: `techstudio-88/Nfc-menu`
+- Active implementation branch: `phase-1-secure-b2b-foundation`
+- Supabase project: `xzagpzpnwiqsqlzziiak` (ap-south-1)
+- Vercel project: `nfc-menu`
+- All 49 Supabase migrations are reconciled with the repository migration files.
+- The Supabase project is healthy. No legacy database is used by this branch.
 
-TapMenu is being built on a **new Supabase backend from scratch**. The linked Supabase project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the only backend source of truth. No legacy database connection or legacy data import is being used.
+## Authentication and account model
+- Supabase Auth + `@supabase/ssr` is the only session authority. Server requests validate users through `auth.getUser()` and the caller-scoped tenant-context RPC.
+- The root route goes directly to a username/password login form. Public signup, demo, forgot-password and set-password routes redirect to login.
+- Username-only restaurant accounts use normalized internal Auth aliases in `accounts.tapmenu.invalid`; real customer-visible emails are not needed for owner/staff sign-in.
+- The first verified Platform Admin identity is provisioned in the private allowlist. The bootstrap is one-time and service-role-only.
+- Super Admin creates restaurant + owner account + membership + settings + subscription + initial kitchen station/category. The initial password is shown once in the creation result.
+- Owner creates staff accounts with unique usernames and passwords; roles are Manager, Kitchen, Waiter and Cashier/POS. Password reset, role change, station assignment, deactivation and removal are supported.
+- A private username registry enforces global uniqueness. Its only write path is a SECURITY DEFINER RPC executable by service_role; anon/authenticated cannot read or write the registry.
+- Supabase Edge Functions are deployed and JWT-verified: `tapmenu-platform-admin` v14 and `tapmenu-invite-staff` v10.
 
-## Backend implemented
+## Tenant and subscription enforcement
+- Tenant identity is derived from the verified Auth user and active membership, not from a client-supplied restaurant ID.
+- A restaurant is usable only while restaurant status is active and subscription status is active/trialing with an explicit future end date.
+- Expired/suspended accounts lose tenant context even if their browser retains a refreshable Auth session.
+- The public menu is not published for expired/suspended restaurants; order creation is also guarded in PostgreSQL.
+- Staff-management Edge Function independently checks restaurant status and subscription expiry before creating, listing, changing or removing staff.
+- Super Admin can suspend/reactivate restaurants, change plans/status and extend subscriptions for a selected number of days. Plan quotas are enforced in the database.
 
-- Supabase Auth is the credential and session authority. Next.js uses `@supabase/ssr`, secure Auth cookies, `auth.getUser()`, and the caller-scoped `get_my_tapmenu_context()` RPC.
-- The legacy custom `tm_session` authentication flow and Drizzle/PostgreSQL application backend have been removed from the Phase 1 branch. There are no `DATABASE_URL` or `AUTH_SECRET` runtime requirements in this branch.
-- Runtime dependencies and source modules for Drizzle/PostgreSQL have been removed after their callers were migrated. Tenant CRUD, menu, POS, orders, kitchen, staff, inventory, recipes, media, notifications, analytics, reports, and platform workflows use Supabase/PostgREST/RPC/Edge Functions.
-- All public application tables have RLS enabled. Tenant identity is derived from `auth.uid()`; client-supplied restaurant IDs are never accepted as proof of access. Membership helpers also reject disabled profiles and suspended restaurants.
-- Private platform-admin allowlist lives in the non-exposed `tapmenu_private` schema. One-time bootstrap requires a verified Auth identity, service-role execution, and rejects a second bootstrap. The exact operator invite, SQL bootstrap and verification procedure is in `docs/INITIAL-PLATFORM-ADMIN-BOOTSTRAP.md`.
-- Platform-admin and owner staff lifecycle operations run in JWT-verified Supabase Edge Functions. Service-role credentials remain inside Supabase.
-- Owner invitations support Supabase Auth email confirmation, secure initial password setup, and server-side PKCE/token-hash callback handling. Password recovery uses the same verified callback and password-update flow; see `docs/SUPABASE-AUTH-EMAIL-SETUP.md` for required Auth URL and email-template configuration.
-- Guest menu/order/tracking, NFC/table validation, assistance, feedback, kitchen/order status and manual payment updates use narrowly scoped RPCs with server-side price calculation, role checks, idempotency, and audit/history writes. Kitchen queue writes are RPC-only; public assistance requests are idempotent per table while an earlier request remains open.
-- Plan quota triggers enforce branch, table, menu-item and employee limits at database level. Column-level grants prevent owners from changing restaurant status, plan assignment or owner identity; profile disablement, membership provisioning and employee lifecycle are service-role controlled. Staff can only update their own duty flag.
-- Storage bucket `tapmenu-assets` is private. Tenant-folder policies govern member access; public menu assets are exposed only through short-lived signed URLs when linked to an active restaurant/menu. Bucket limit is 25 MiB to support the GLB upload limit.
-- Online gateway checkout is deliberately disabled until a provider and webhook signing secret are configured. Cash and UPI/manual collection are available; no unverified payment is marked paid.
+## Product workflows present in the application
+- Owner/manager dashboard and settings; restaurant branding and operating configuration.
+- Multi-branch, tables, QR and NFC-card management; generated links resolve directly to the customer menu.
+- Menu categories/items, photos/GLB assets, variants, customization groups/options, schedules and availability.
+- Animated customer menu, procedural/GLB 3D dish viewer, language support, cart, coupons, guest ordering, order tracking and table assistance.
+- POS for dine-in/takeaway/delivery; kitchen display with station routing and realtime updates; waiter floor workflow.
+- Staff lifecycle and duty state; notifications and order history.
+- Inventory, recipes, stock levels and reporting/analytics.
+- Platform console for restaurants, plans, subscriptions, payments, support and configuration.
 
-## Live Supabase verification
+## Live verification
+- Security SQL smoke test: passed.
+- Operational transactional E2E SQL test: passed; fixtures rolled back.
+- Live public-table RLS audit: zero public tables without RLS.
+- Username registry transaction test: passed, including duplicate-name rejection and service-role-only access.
+- Latest branch CI on the current code changes is being checked; see GitHub Actions for the exact commit/run status.
+- The latest Ready Vercel Preview is behind this branch. A new Preview deployment was blocked by Vercel's 100 deployments/day limit; Production remains untouched.
+- Connected-browser access could not be established in this session, and the older Preview cannot be treated as evidence for the latest code.
 
-- All public tables have RLS enabled; the live audit returned zero public tables without RLS.
-- All SECURITY DEFINER functions in `public` and `tapmenu_private` have a fixed search path.
-- The asset bucket is confirmed private.
-- `supabase/tests/phase1_b2b_security.sql` passed.
-- `supabase/tests/phase1_operational_e2e.sql` passed in a transaction and rolled back its fixtures. It covers two-tenant isolation, trial branch quota, public guest ordering, server-calculated coupon/tax totals, idempotent order and assistance retries, invalid table/payment rejection, tracking, kitchen/waiter/cashier role boundaries, disabled-user isolation, protected column grants and staff order status.
-- The live database contains zero test Auth users, restaurants, or memberships after rollback. The live migration history is reconciled at 42 migrations.
-- Supabase Advisor INFO: the private platform-admin allowlist has RLS enabled and no policies, intentionally deny-by-default.
-- Supabase Advisor WARN findings are limited to 8 intentionally anonymous guest-facing SECURITY DEFINER RPCs and 6 authenticated staff RPCs. Guest RPC execution has been explicitly revoked from `authenticated` while remaining available to `anon`; staff RPCs remain available to `authenticated` and enforce tenant membership and staff roles internally. All use fixed search paths. The unused starter-menu SECURITY DEFINER RPC is restricted to `service_role` only. A live privilege audit confirms authenticated guest-order execution is false, anonymous guest-order execution is true, and anonymous/ authenticated platform-admin bootstrap execution is false.
-
-## Build and deployment verification
-
-- Latest Phase 1 branch: `phase-1-secure-b2b-foundation`.
-- GitHub Actions run for branch head `e8c5f6edb6a3553c09747d0462a9c5d475c54638` is currently running. Lint and TypeScript have passed; production build and Chromium/Playwright steps are still pending.
-- Vercel Preview deployment `dpl_Asci6uGcHBSczgHHQKW4vVLp7pkF` is READY for application commit `b38cfa4954645eca491571b1c099eb360780cc06`; URL: `https://nfc-menu-git-phase-1-secure-b2b-f-4ef57d-studiofreelance88-7527.vercel.app`. The latest branch head adds migration/test/docs only. The Vercel daily deployment quota blocked a fresh deployment of the latest documentation/test commits. Preview has the Supabase URL and publishable key configured for this branch; production environment variables remain untouched.
-- Vercel Preview is protected by SSO. A live browser check was attempted, but Vercel returned its SSO login portal on every route before requests reached TapMenu; the temporary bypass token was revoked. CI Playwright tests run locally against the Supabase-connected Next.js server and passed, but authenticated live-preview QA still requires an authorized Vercel session.
-- Production deployment and production environment variables have not been changed.
-
-## Remaining Phase 1 gates
-
-1. Confirm the operator's verified email identity and provision the first Platform Admin through the one-time bootstrap. No guessed admin identity has been created.
-2. Complete Supabase Auth Site URL/redirect allowlist and Invite/Reset email-template setup; the exact setup is documented in `docs/SUPABASE-AUTH-EMAIL-SETUP.md`.
-3. Exercise platform-admin onboarding, owner invitation/password setup, staff lifecycle and restaurant workflows with real verified test identities.
-4. Run authorized browser/Playwright regression across owner, manager, kitchen, waiter, cashier, guest menu/order/tracking, POS, inventory, reports and media. Vercel Preview SSO currently blocks unauthenticated browser QA.
-5. Configure and verify a chosen online payment gateway and signed webhook flow only if gateway checkout is in Phase 1 scope. Until then, gateway checkout remains explicitly disabled.
-6. Verify the fresh Preview deployment of the latest commit and then close Phase 1. Do not merge/promote an unverified branch.
+## Explicit release blockers
+1. Deploy a fresh Preview after Vercel's deployment quota resets, then run authenticated browser regression against that exact commit.
+2. Test real Super Admin → create restaurant → owner login → create staff → role login → subscription expiry/suspension workflows end-to-end with disposable accounts.
+3. Enable Supabase Auth leaked-password protection before production launch.
+4. Online payment gateway checkout/webhooks remain disabled until a provider and signed webhook credentials are configured. Cash and manual UPI are supported.
+5. The separate original 100-feature source PDF (60 demo + 40 full-version features) is not present in the accessible project Library or repository at this time; do not claim a feature-by-feature 100/100 audit until that exact document is available.
 
 ## Security invariants
-
-- No public signup or editable user metadata can grant platform-admin privileges.
-- Owner codes and restaurant IDs are identifiers, never passwords or bearer credentials.
-- Service-role credentials never enter browser code or Vercel public environment variables.
-- Tenant isolation is enforced by Auth identity plus RLS/RPC checks.
+- No public signup or editable user metadata can grant Platform Admin.
+- Service-role secrets never enter browser code or public Vercel variables.
+- Guest RPCs are narrowly scoped and validate menu/table/order inputs; staff RPCs validate role and membership.
+- Private schemas and allowlists remain inaccessible to anon/authenticated.
 - Manual payment marking requires an authorized role; gateway settlement requires a verified provider callback.
