@@ -29,8 +29,8 @@ export const GET = handle(async (req, ctx) => {
   const params = req.nextUrl.searchParams;
   const { data: tableData, error: tableError } = await supabase.rpc("resolve_public_table", {
     p_slug: slug.toLowerCase(),
-    p_table_code: params.get("table"),
-    p_card_token: params.get("c"),
+    p_table_code: params.get("table") ?? undefined,
+    p_card_token: params.get("c") ?? undefined,
   });
   if (tableError) throw new HttpError(500, "Could not validate the table.");
   const table = tableData as { status: string; code?: string } | null;
@@ -67,7 +67,7 @@ export const GET = handle(async (req, ctx) => {
       currency: s?.currency ?? "INR", taxRateBps: s?.tax_rate_bps ?? 0, taxLabel: s?.tax_label ?? "Tax",
       serviceChargeBps: s?.service_charge_bps ?? 0, feeCents: 0, feeLabel: "Fee", autoDiscountBps: 0,
       orderingEnabled: s?.ordering_enabled ?? true,
-      paymentMethods: Object.entries(s?.payment_methods ?? { cash: true, upi: true }).filter(([, enabled]) => enabled).map(([method]) => method),
+      paymentMethods: Object.entries((s?.payment_methods ?? { cash: true, upi: true }) as { cash?: boolean; upi?: boolean; card?: boolean }).filter(([, enabled]) => enabled).map(([method]) => method),
     },
     table: table?.status === "ok" ? { status: "ok", code: table.code } : { status: table?.status ?? "missing" },
     menu: { categories, items },
