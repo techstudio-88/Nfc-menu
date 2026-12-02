@@ -1,21 +1,24 @@
-import { and, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { assistanceRequests } from "@/db/schema";
 import { body, handle, HttpError, isUuid } from "@/lib/api";
 import { ALL_STAFF, requireTenant } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
-
-export const GET = handle(async () => {
-  const t = await requireTenant(["owner", "manager", "waiter"]);
-  const rows = await db.select().from(assistanceRequests).where(and(eq(assistanceRequests.restaurantId, t.restaurantId), eq(assistanceRequests.status, "open"))).orderBy(desc(assistanceRequests.createdAt)).limit(50);
-  return { rows };
+export const dynamic="force-dynamic";
+export const GET=handle(async()=>{
+ const t=await requireTenant(["owner","manager","waiter"]);
+ const supabase=await createClient();
+ const {data,error}=await supabase.from("assistance_requests").select("*")
+  .eq("restaurant_id",t.restaurantId).eq("status","open").order("created_at",{ascending:false}).limit(50);
+ if(error)throw new HttpError(500,"Could not load assistance requests.");
+ return {rows:(data??[]).map(x=>({id:x.id,restaurantId:x.restaurant_id,tableId:x.table_id,tableCode:x.table_code,kind:x.kind,message:x.message,status:x.status,createdAt:x.created_at,resolvedAt:x.resolved_at}))};
 });
-
-export const POST = handle(async (req) => {
-  const t = await requireTenant(ALL_STAFF, { write: true });
-  const b = await body<{ id: string }>(req);
-  if (!isUuid(b.id)) throw new HttpError(400, "Invalid id.");
-  await db.update(assistanceRequests).set({ status: "resolved", resolvedAt: new Date() }).where(and(eq(assistanceRequests.id, b.id), eq(assistanceRequests.restaurantId, t.restaurantId)));
-  return { ok: true };
+export const POST=handle(async(req)=>{
+ const t=await requireTenant(ALL_STAFF,{write:true});
+ const b=await body<{id:string}>(req);
+ if(!isUuid(b.id))throw new HttpError(400,"Invalid id.");
+ const supabase=await createClient();
+ const {data,error}=await supabase.from("assistance_requests").update({status:"resolved",resolved_at:new Date().toISOString()})
+  .eq("id",b.id).eq("restaurant_id",t.restaurantId).select("id").maybeSingle();
+ if(error)throw new HttpError(400,error.message);
+ if(!data)throw new HttpError(404,"Assistance request not found.");
+ return {ok:true};
 });
