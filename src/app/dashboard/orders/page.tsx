@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { api, useRealtime } from "@/lib/client";
 import type { OrderView } from "@/lib/order-types";
+import { formatMoney } from "@/lib/pricing";
 import { AlertBar, OrderCard } from "@/components/OrderCard";
 import { Button, Card, Empty, ErrorState, Loading, PageHeader, useAsync, useToast } from "@/components/ui";
 
