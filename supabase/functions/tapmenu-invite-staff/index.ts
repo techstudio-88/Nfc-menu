@@ -100,7 +100,7 @@ Deno.serve(async(req:Request)=>{
   const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name,username}});
   if(createError||!created.user)return json({error:createError?.message?.toLowerCase().includes("already")?"That username is already taken.":createError?.message??"Could not create staff account"},400);
   const userId=created.user.id;
-  const {error:registryError}=await admin.schema("tapmenu_private").from("login_usernames").insert({username,user_id:userId,restaurant_id:restaurantId,account_type:"staff"});
+  const {error:registryError}=await admin.rpc("register_tapmenu_username",{p_username:username,p_user_id:userId,p_restaurant_id:restaurantId,p_account_type:"staff"});
   if(registryError){await admin.auth.admin.deleteUser(userId);return json({error:registryError.code==="23505"?"That username is already taken.":registryError.message},409);}
   const {error:memberError}=await admin.from("restaurant_members").insert({restaurant_id:restaurantId,user_id:userId,role,is_active:true});
   if(memberError){await admin.auth.admin.deleteUser(userId);return json({error:memberError.message},400)}
