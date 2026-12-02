@@ -11,6 +11,7 @@ export default function Page() {
       <div className="relative w-full max-w-md">
         <Link href="/" className="mb-8 block text-center font-display text-4xl text-ink">Tap<span className="gold-text">Menu</span> 3D</Link>
         <AuthForm mode="login" demo={demo} />
+        <p className="mt-4 text-center text-sm"><Link href="/forgot-password" className="text-brand hover:underline">Forgot your password?</Link></p>
         <p className="mt-6 text-center text-sm text-mute">
           Need a restaurant workspace?{" "}
           <Link href="/signup" className="font-medium text-brand hover:underline">Request access</Link>
