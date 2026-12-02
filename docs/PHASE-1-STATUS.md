@@ -25,15 +25,15 @@ TapMenu is being built on a **new Supabase backend from scratch**. The linked Su
 - The asset bucket is confirmed private.
 - `supabase/tests/phase1_b2b_security.sql` passed.
 - `supabase/tests/phase1_operational_e2e.sql` passed in a transaction and rolled back its fixtures. It covers two-tenant isolation, trial branch quota, public guest ordering, server-calculated coupon/tax totals, idempotent order and assistance retries, invalid table/payment rejection, tracking, kitchen/waiter/cashier role boundaries, disabled-user isolation, protected column grants and staff order status.
-- The live database contains zero test Auth users, restaurants, or memberships after rollback.
+- The live database contains zero test Auth users, restaurants, or memberships after rollback. The live migration history is reconciled at 42 migrations.
 - Supabase Advisor INFO: the private platform-admin allowlist has RLS enabled and no policies, intentionally deny-by-default.
-- Supabase Advisor WARN findings: public guest-facing RPCs and authenticated staff RPCs are SECURITY DEFINER by design. They are explicitly granted only to the required API roles, use fixed search paths, and validate the table/NFC token, public tracking token, tenant membership, or staff role internally. The unused starter-menu SECURITY DEFINER RPC has been restricted to service_role only.
+- Supabase Advisor WARN findings are limited to 8 intentionally anonymous guest-facing SECURITY DEFINER RPCs and 6 authenticated staff RPCs. Guest RPC execution has been explicitly revoked from `authenticated` while remaining available to `anon`; staff RPCs remain available to `authenticated` and enforce tenant membership and staff roles internally. All use fixed search paths. The unused starter-menu SECURITY DEFINER RPC is restricted to `service_role` only. A live privilege audit confirms authenticated guest-order execution is false, anonymous guest-order execution is true, and anonymous/ authenticated platform-admin bootstrap execution is false.
 
 ## Build and deployment verification
 
 - Latest Phase 1 branch: `phase-1-secure-b2b-foundation`.
-- GitHub Actions runs `46853132390` and `46853123249` passed lint, TypeScript check, production build, Chromium installation, and the Playwright Supabase auth/API-boundary regression suite on branch head `cd89c22bc0cf776d1562d02f0b380d5e2cf37804`.
-- Vercel Preview deployment `dpl_EvQSmsF6Q4hvpUNmV6qETbvLUJXg` is READY for application commit `8d53ff9a3129a14b8f03b8647e0c71627bed2f67`. Later commits changed documentation and CI tests only; a new deployment for the docs/test-only head was blocked by Vercel's 100-deployments-per-day API quota (retry window 24 hours). Production was not deployed.
+- GitHub Actions run for branch head `e8c5f6edb6a3553c09747d0462a9c5d475c54638` is currently running. Lint and TypeScript have passed; production build and Chromium/Playwright steps are still pending.
+- Vercel Preview deployment `dpl_Asci6uGcHBSczgHHQKW4vVLp7pkF` is READY for application commit `b38cfa4954645eca491571b1c099eb360780cc06`; URL: `https://nfc-menu-git-phase-1-secure-b2b-f-4ef57d-studiofreelance88-7527.vercel.app`. The latest branch head adds migration/test/docs only. The Vercel daily deployment quota blocked a fresh deployment of the latest documentation/test commits. Preview has the Supabase URL and publishable key configured for this branch; production environment variables remain untouched.
 - Vercel Preview is protected by SSO. A live browser check was attempted, but Vercel returned its SSO login portal on every route before requests reached TapMenu; the temporary bypass token was revoked. CI Playwright tests run locally against the Supabase-connected Next.js server and passed, but authenticated live-preview QA still requires an authorized Vercel session.
 - Production deployment and production environment variables have not been changed.
 
