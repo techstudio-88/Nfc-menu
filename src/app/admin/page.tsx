@@ -46,7 +46,7 @@ function CreateRestaurant() {
     <Card className="space-y-4">
       <div><h2 className="font-display text-2xl text-white">Create a restaurant workspace</h2><p className="mt-1 text-sm text-neutral-400">Create the owner login and activate a subscription. Credentials are shown once after creation.</p></div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Restaurant name"><Input value={form.restaurantName} onChange={e=>{update("restaurantName",e.target.value);if(!form.slug)update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));}} placeholder="The Olive Kitchen"/></Field>
+        <Field label="Restaurant name"><Input value={form.restaurantName} onChange={e=>{update("restaurantName",e.target.value);update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));}} placeholder="The Olive Kitchen"/></Field>
         <Field label="Public menu slug"><Input value={form.slug} onChange={e=>update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,""))} placeholder="the-olive-kitchen"/></Field>
         <Field label="Owner full name"><Input value={form.ownerName} onChange={e=>update("ownerName",e.target.value)}/></Field>
         <Field label="Owner username"><Input value={form.username} onChange={e=>update("username",e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,""))} placeholder="olive.owner"/></Field>
