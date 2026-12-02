@@ -283,3 +283,17 @@ body{background:radial-gradient(900px 500px at 0% 0%,rgba(16,185,129,.09),transp
 @keyframes tm-drawer-in{from{transform:translateX(-102%);opacity:.7}to{transform:translateX(0);opacity:1}}
 @keyframes tm-fade-in{from{opacity:0}to{opacity:1}}
 @media(min-width:1024px){.tm-aside{position:sticky;align-self:start}}
+
+
+/* Dashboard motion: calm, responsive entrances for live restaurant operations. */
+@keyframes tm-dashboard-enter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.tm-dashboard-row { animation: tm-dashboard-enter .42s cubic-bezier(.2,.8,.2,1) both; }
+.tm-shell .tm-card, .tm-shell [data-stat] { transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-color .28s ease; }
+.tm-shell .tm-card:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .tm-dashboard-row { animation: none !important; }
+  .tm-shell .tm-card, .tm-shell [data-stat] { transition: none !important; }
+}
