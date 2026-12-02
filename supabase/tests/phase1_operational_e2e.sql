@@ -6,7 +6,7 @@ declare
  u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid(); u3 uuid:=gen_random_uuid();
  u4 uuid:=gen_random_uuid(); u5 uuid:=gen_random_uuid(); u6 uuid:=gen_random_uuid();
  r1 uuid; r2 uuid; b1 uuid; t1 uuid; s1 uuid; c1 uuid; i1 uuid; trial_id uuid;
- result jsonb; again jsonb; tracking jsonb; assistance jsonb; ctx jsonb; action_result jsonb;
+ result jsonb; again jsonb; tracking jsonb; assistance jsonb; assistance_again jsonb; ctx jsonb; action_result jsonb;
  token text; n integer;
 begin
  select id into trial_id from public.subscription_plans where code='trial' and is_active;
@@ -59,6 +59,9 @@ begin
  if tracking is null or tracking->'order' is null then raise exception 'Guest tracking RPC failed'; end if;
  assistance:=public.create_public_assistance('qa-restaurant-one','T-01','','water','QA assistance');
  if not coalesce((assistance->>'ok')::boolean,false) then raise exception 'Assistance RPC failed: %',assistance; end if;
+ assistance_again:=public.create_public_assistance('qa-restaurant-one','T-01','','water','Repeated QA assistance');
+ if not coalesce((assistance_again->>'duplicate')::boolean,false)
+   or assistance_again->>'id'<>assistance->>'id' then raise exception 'Assistance retry was not idempotent: %',assistance_again; end if;
  begin
   perform public.place_guest_order('qa-restaurant-one','qa-order-key-0002',
    jsonb_build_array(jsonb_build_object('menu_item_id',i1,'quantity',1,'option_ids','[]'::jsonb)),
