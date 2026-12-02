@@ -1,7 +1,7 @@
 # TapMenu Phase 1 — greenfield Supabase backend
 
 ## Source of truth
-TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the source of truth. The implementation branch is `phase-1-secure-b2b-foundation`. The repository contains 51 migration files, matching the 49 migrations applied to the live project.
+TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the source of truth. The implementation branch is `phase-1-secure-b2b-foundation`. The repository contains 51 migration files, and all 51 are applied to the live project with exact version/name reconciliation.
 
 ## Database and security foundation
 - Supabase Auth owns identities and sessions; Next.js uses `@supabase/ssr`, secure cookies and `auth.getUser()`.
