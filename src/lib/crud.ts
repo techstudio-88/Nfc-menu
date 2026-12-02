@@ -67,7 +67,7 @@ export async function getLimits(restaurantId:string): Promise<(Record<string,num
 export async function checkLimit(restaurantId:string,key:keyof typeof LIMIT_TABLES) {
   const plan=await getLimits(restaurantId);
   if(!plan) return;
-  const max=Number(plan[key] ?? 0);
+  const max=Number((plan as Record<string,number|string>)[key] ?? 0);
   if(max<=0) return;
   const supabase=await createClient();
   const {count,error}=await supabase.from(LIMIT_TABLES[key]).select("id",{count:"exact",head:true}).eq("restaurant_id",restaurantId);
