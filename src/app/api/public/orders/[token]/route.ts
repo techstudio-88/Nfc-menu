@@ -38,7 +38,7 @@ export const GET = handle(async (_req, ctx) => {
 export const POST = handle(async (req, ctx) => {
   const { token } = await ctx.params;
   const b = await body<{ action: string; rating?: number; comment?: string }>(req);
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   if (b.action === "feedback") {
     const rating = Math.round(Number(b.rating));
     if (!(rating >= 1 && rating <= 5)) throw new HttpError(400, "Rating must be 1–5.");
