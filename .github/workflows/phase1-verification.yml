@@ -1,19 +1,17 @@
 name: Phase 1 verification
 
 on:
-  push:
-    branches:
-      - phase-1-secure-b2b-foundation
   pull_request:
     branches:
       - main
       - phase-1-secure-b2b-foundation
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: phase1-${{ github.workflow }}-${{ github.ref }}
+  group: phase1-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
