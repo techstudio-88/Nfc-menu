@@ -24,10 +24,12 @@ test("unauthenticated auth context is empty and never creates a legacy session",
 });
 
 test("owner and platform-admin APIs reject unauthenticated callers", async ({ request }) => {
-  for (const path of ["/api/owner/settings", "/api/owner/analytics", "/api/owner/team", "/api/admin", "/api/pos"]) {
+  for (const path of ["/api/owner/settings", "/api/owner/analytics", "/api/owner/team", "/api/admin"]) {
     const response = await request.get(path);
     expect([401, 403]).toContain(response.status());
   }
+  const pos = await request.post("/api/pos", { data: { items: [], tableCode: "TAKEAWAY" } });
+  expect([401, 403]).toContain(pos.status());
 });
 
 test("public self-signup and demo authentication remain disabled", async ({ request }) => {
