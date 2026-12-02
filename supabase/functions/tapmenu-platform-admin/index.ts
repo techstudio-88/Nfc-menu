@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  let b:Record<string,unknown>;try{b=await req.json()}catch{return json({error:"Invalid JSON"},400)}
  const view=String(b.view??"overview"),action=String(b.action??"");
- if(req.method==="POST"){
+ if(action){
   if(action==="reviewAccessRequest"){
    const id=String(b.id??"");const status=String(b.status??"");
    const {data:request,error}=await admin.from("workspace_access_requests").select("*").eq("id",id).maybeSingle();
@@ -126,7 +126,7 @@ Deno.serve(async(req:Request)=>{
   if(error)return json({error:error.message},400);
   return json({rows:(data??[]).map(p=>({id:p.id,code:p.code,name:p.name,priceCents:p.price_paise,maxBranches:p.limits?.maxBranches??1,maxTables:p.limits?.maxTables??10,maxMenuItems:p.limits?.maxMenuItems??50,maxEmployees:p.limits?.maxEmployees??5,active:p.is_active,features:p.features,interval:p.billing_interval}))});
  }
- if(view==="accessRequests"){const {data,error}=await admin.from("workspace_access_requests").select("*").order("created_at",{ascending:false}).limit(200);if(error)return json({error:error.message},400);return json({rows:data??[]});}
+ if(view==="accessRequests"){const {data,error}=await admin.from("workspace_access_requests").select("*").order("created_at",{ascending:false}).limit(200);if(error)return json({error:error.message},400);return json({rows:(data??[]).map(x=>({id:x.id,name:x.name,restaurantName:x.restaurant_name,email:x.email,phone:x.phone,city:x.city,message:x.message,status:x.status,adminNote:x.admin_note,createdAt:x.created_at}))});}
  if(view==="restaurants"){
   const {data,error}=await admin.from("restaurants").select("*,subscriptions(*,subscription_plans(*)),restaurant_members(user_id,role,is_active)").order("created_at",{ascending:false});
   if(error)return json({error:error.message},400);
@@ -141,7 +141,7 @@ Deno.serve(async(req:Request)=>{
     admin.from("employees").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
     admin.from("orders").select("total_paise,payment_status",{count:"exact"}).eq("restaurant_id",r.id).gte("created_at",new Date(Date.now()-30*86400000).toISOString()).limit(10000),
    ]);
-   rows.push({id:r.id,name:r.name,slug:r.slug,status:r.status,createdAt:r.created_at,planId:r.subscriptions?.plan_id??null,planName:r.subscriptions?.subscription_plans?.name??null,subStatus:r.subscriptions?.status??null,periodEnd:r.subscriptions?.current_period_end??null,branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0,orders30:orders.count??(orders.data??[]).length,revenue30:(orders.data??[]).filter(o=>o.payment_status==="paid").reduce((sum,o)=>sum+o.total_paise,0),owner:ownerUser?.data.user?.email??""});
+   const subscription=Array.isArray(r.subscriptions)?r.subscriptions[0]:r.subscriptions;rows.push({id:r.id,name:r.name,slug:r.slug,status:r.status,createdAt:r.created_at,planId:subscription?.plan_id??null,planName:subscription?.subscription_plans?.name??null,subStatus:subscription?.status??null,periodEnd:subscription?.current_period_end??null,branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0,orders30:orders.count??(orders.data??[]).length,revenue30:(orders.data??[]).filter(o=>o.payment_status==="paid").reduce((sum,o)=>sum+o.total_paise,0),owner:ownerUser?.data.user?.email??""});
   }
   return json({rows});
  }
