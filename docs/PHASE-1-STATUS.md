@@ -2,51 +2,52 @@
 
 ## Greenfield backend decision
 
-TapMenu is being built on a **new Supabase backend from scratch**. There is no legacy production database to migrate, and no old Supabase project or legacy database connection is required. The linked Supabase project `xzagpzpnwiqsqlzziiak` is the new authoritative backend.
+TapMenu is being built on a **new Supabase backend from scratch**. The linked Supabase project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the only backend source of truth. No legacy database connection or legacy data import is being used.
 
-## Completed and live in Supabase
+## Backend implemented
 
-- 22 migrations are recorded as applied; migration filenames in this branch have been aligned to the exact remote versions.
-- 35 public tables exist and all 35 have RLS enabled.
-- The schema covers platform/tenants/plans/subscriptions, profiles/memberships/settings/invites/audit, branches/tables/NFC, menu/categories/variants/customizations, media, orders/order lines/status history/kitchen queue, employees/assignments/notifications/assistance, payments/coupons/feedback/support/access requests, inventory and recipes.
-- Tenant read policies are membership-scoped. Operational write policies are role-restricted; order, payment and guest write paths use narrowly scoped database functions instead of broad client table grants.
-- Private platform-admin allowlist is in the non-exposed `tapmenu_private` schema. Its one-time bootstrap requires a verified Auth identity and service-role execution, rejects a second bootstrap and audits the event.
-- Public RPCs now provide active restaurant menu payloads, table/NFC validation, guest order creation, guest order tracking, feedback and customer assistance.
-- Guest order creation calculates prices in PostgreSQL from canonical menu/variant/customization rows, ignores client totals, creates kitchen/order/payment history records and uses restaurant-scoped idempotency keys.
-- Private media bucket `tapmenu-assets` is configured; uploaded menu media uses restaurant UUID folders and member-scoped upload policies. Public asset resolution only exposes media attached to an active restaurant/menu.
-- Staff lifecycle and platform-admin operations are deployed as JWT-verified Supabase Edge Functions using server-side service-role credentials inside Supabase, never in the Next.js client.
-- Order lifecycle, kitchen status, assignments, payment marking and priority changes have tenant/role-checked RPCs.
-- Generated Supabase types are committed at `src/types/database.ts`; browser/server/proxy clients are typed against the live schema.
-- Next.js login/logout/session context has been switched to Supabase Auth. Tenant context is derived from the verified Auth user and the caller-scoped `get_my_tapmenu_context()` RPC; the active login flow no longer uses the custom `tm_session` cookie.
-- Owner resource CRUD, restaurant settings, team management, access requests, guest menu/order/tracking, assets, assistance, order board, POS, staff duty, recipes and notification feed have begun moving to Supabase-backed APIs.
-- Live SQL verification passed for 35-table RLS coverage, anonymous write restrictions, public RPC grants, private storage configuration and role-based policies.
-- Live guest-order smoke test passed for public menu retrieval, guest order placement, status tracking and idempotent retry. Test rows were created in a transaction and rolled back.
-- Supabase Security Advisor has no WARN-level findings. The remaining INFO finding is the intentionally policy-less private admin allowlist (deny by default).
+- Supabase Auth is the credential and session authority. Next.js uses `@supabase/ssr`, secure Auth cookies, `auth.getUser()`, and the caller-scoped `get_my_tapmenu_context()` RPC.
+- The legacy custom `tm_session` authentication flow and Drizzle/PostgreSQL application backend have been removed from the Phase 1 branch. There are no `DATABASE_URL` or `AUTH_SECRET` runtime requirements in this branch.
+- Runtime dependencies and source modules for Drizzle/PostgreSQL have been removed after their callers were migrated. Tenant CRUD, menu, POS, orders, kitchen, staff, inventory, recipes, media, notifications, analytics, reports, and platform workflows use Supabase/PostgREST/RPC/Edge Functions.
+- All public application tables have RLS enabled. Tenant identity is derived from `auth.uid()`; client-supplied restaurant IDs are never accepted as proof of access.
+- Private platform-admin allowlist lives in the non-exposed `tapmenu_private` schema. One-time bootstrap requires a verified Auth identity, service-role execution, and rejects a second bootstrap.
+- Platform-admin and owner staff lifecycle operations run in JWT-verified Supabase Edge Functions. Service-role credentials remain inside Supabase.
+- Guest menu/order/tracking, NFC/table validation, assistance, feedback, kitchen/order status and manual payment updates use narrowly scoped RPCs with server-side price calculation, role checks, idempotency, and audit/history writes.
+- Plan quota triggers enforce branch, table, menu-item and employee limits at database level.
+- Storage bucket `tapmenu-assets` is private. Tenant-folder policies govern member access; public menu assets are exposed only through short-lived signed URLs when linked to an active restaurant/menu. Bucket limit is 25 MiB to support the GLB upload limit.
+- Online gateway checkout is deliberately disabled until a provider and webhook signing secret are configured. Cash and UPI/manual collection are available; no unverified payment is marked paid.
 
-## Still incomplete — Phase 1 is NOT complete
+## Live Supabase verification
 
-- No real Auth users, profiles, restaurants, memberships or Super Admin identity have been provisioned yet. This is a fresh backend, not a migration failure. The trusted initial Super Admin bootstrap must wait until the operator identity is verified.
-- The UI/API migration is not complete. Some legacy Drizzle-backed endpoints and helpers remain, including owner analytics, channel/integration handling, public quote/summary flows and other operational paths. They still expect the old Drizzle schema and a `DATABASE_URL`, which is intentionally not configured.
-- The new Supabase schema and the old Drizzle schema are not column-for-column compatible. Remaining routes must be migrated to Supabase queries/RPCs; do not add a guessed database URL or create a fake legacy database.
-- Payment gateway checkout/webhook integration is not yet implemented for the greenfield backend. Current supported guest order methods are cash, UPI and card as manual payment records; gateway settlement must not be represented as complete.
-- The platform admin and staff Edge Functions are deployed, but their full live workflows have not been exercised with real verified owner/admin identities.
-- Preview browser QA remains protected by Vercel SSO. Full application runtime and Playwright regression coverage has not passed against a provisioned tenant.
-- Latest code changes require a fresh successful GitHub CI run and a new Vercel Preview deployment before build/runtime status can be marked green.
+- All public tables have RLS enabled; the live audit returned zero public tables without RLS.
+- All SECURITY DEFINER functions in `public` and `tapmenu_private` have a fixed search path.
+- The asset bucket is confirmed private.
+- `supabase/tests/phase1_b2b_security.sql` passed.
+- `supabase/tests/phase1_operational_e2e.sql` passed in a transaction and rolled back its fixtures. It covers two-tenant isolation, trial branch quota, public guest ordering, server-calculated coupon/tax totals, idempotent retry, invalid table/payment rejection, tracking, assistance, and staff order status.
+- The live database contains zero test Auth users, restaurants, or memberships after rollback.
+- Supabase Advisor INFO: the private platform-admin allowlist has RLS enabled and no policies, intentionally deny-by-default.
+- Supabase Advisor WARN findings: public guest-facing RPCs and authenticated staff RPCs are SECURITY DEFINER by design. They are explicitly granted only to the required API roles, use fixed search paths, and validate the table/NFC token, public tracking token, tenant membership, or staff role internally. The unused starter-menu SECURITY DEFINER RPC has been restricted to service_role only.
 
-## Required completion sequence
+## Build and deployment verification
 
-1. Finish migrating every remaining Drizzle-backed API/helper and remove the runtime Drizzle/PostgreSQL dependency only after all callers are migrated.
-2. Finish the owner/manager/kitchen/waiter/cashier permission matrix, tenant-isolation tests and transactional order/kitchen/payment workflows.
-3. Verify the initial platform operator identity out-of-band, provision the Supabase Auth user, then run the one-time service-role Super Admin bootstrap.
-4. Exercise platform onboarding, owner invitation, staff lifecycle, menu/media, QR/NFC, guest order, POS, kitchen, inventory, reports and customer tracking with real test tenants.
-5. Implement and verify the chosen UPI/payment gateway flow, including signed webhooks, idempotency and refund reconciliation, if the product requires online gateway payments.
-6. Resolve authorized Preview QA access; pass full GitHub lint/typecheck/build, live SQL security tests and Playwright E2E suite.
-7. Only then close Phase 1. Do not merge/promote an unverified branch.
+- Latest Phase 1 branch: `phase-1-secure-b2b-foundation`.
+- GitHub Actions lint, TypeScript check, and production build have passed on the latest fully completed run; a duplicate run for the same commit is being checked separately.
+- The latest READY Vercel Preview deployment is on an earlier branch commit. A new preview for the latest storage hardening commit has not yet been verified.
+- Vercel Preview is protected by SSO. Full browser/Playwright QA still requires an authorized preview session; deployment protection has not been weakened or bypassed.
+- Production deployment and production environment variables have not been changed.
+
+## Remaining Phase 1 gates
+
+1. Verify the operator's email identity and provision the first Platform Admin through the one-time bootstrap. No guessed admin identity has been created.
+2. Exercise the complete admin onboarding, owner invitation, staff lifecycle and restaurant workflows with real verified test identities.
+3. Run authorized browser/Playwright regression across owner, manager, kitchen, waiter, cashier, guest menu/order/tracking, POS, inventory, reports and media.
+4. Configure and verify a chosen online payment gateway and signed webhook flow only if gateway checkout is in Phase 1 scope. Until then, gateway checkout remains explicitly disabled.
+5. Verify a fresh Preview deployment of the latest commit and then close Phase 1. Do not merge/promote an unverified branch.
 
 ## Security invariants
 
 - No public signup or editable user metadata can grant platform-admin privileges.
 - Owner codes and restaurant IDs are identifiers, never passwords or bearer credentials.
-- Service-role credentials remain inside Supabase Edge Functions or encrypted server-only configuration.
-- Tenant data access is enforced by Auth identity plus RLS/RPC checks, not client-supplied restaurant IDs alone.
-- No online payment is marked paid without a verified provider callback or an authorized manual payment action.
+- Service-role credentials never enter browser code or Vercel public environment variables.
+- Tenant isolation is enforced by Auth identity plus RLS/RPC checks.
+- Manual payment marking requires an authorized role; gateway settlement requires a verified provider callback.
