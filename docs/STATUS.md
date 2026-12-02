@@ -21,8 +21,9 @@ The application includes restaurant workspace access requests, platform-admin te
 - All public database tables have RLS enabled.
 - All SECURITY DEFINER functions have a fixed search path.
 - Private asset storage is confirmed.
-- GitHub Actions lint, typecheck and production build passed on the latest completed Phase 1 run.
-- Preview browser QA still requires an authorized Vercel SSO session.
+- GitHub Actions lint, typecheck, production build, and Chromium Playwright auth/API-boundary tests passed on the latest Phase 1 branch head.
+- Latest READY Preview deployment is commit `8d53ff9`; a docs/test-only newer deployment hit Vercel's 100-deployment daily API quota. Production is untouched.
+- Live Preview browser QA still requires an authorized Vercel SSO session; the temporary bypass used during the attempted check has been revoked.
 
 ## Known remaining gates
 
