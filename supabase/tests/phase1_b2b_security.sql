@@ -43,6 +43,19 @@ begin
   ) then
     raise exception 'Auth profile trigger missing';
   end if;
+
+  if not has_function_privilege('authenticated', 'public.get_my_tapmenu_context()', 'execute') then
+    raise exception 'Authenticated users must be able to read only their own Auth context';
+  end if;
+  if has_function_privilege('anon', 'public.get_my_tapmenu_context()', 'execute') then
+    raise exception 'anon must not execute Auth context function';
+  end if;
+  if has_function_privilege('authenticated', 'tapmenu_private.bootstrap_platform_admin(uuid,text)', 'execute') then
+    raise exception 'authenticated users must not bootstrap platform admins';
+  end if;
+  if has_function_privilege('anon', 'tapmenu_private.bootstrap_platform_admin(uuid,text)', 'execute') then
+    raise exception 'anon must not bootstrap platform admins';
+  end if;
 end;
 $$;
 
