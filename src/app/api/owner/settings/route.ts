@@ -101,8 +101,10 @@ export const PATCH = handle(async (req) => {
     if(error)throw new HttpError(400,error.message);
   }
   if(Object.keys(settings).length){
-    const {error}=await supabase.from("restaurant_settings").upsert({restaurant_id:t.restaurantId,...settings} as never,{onConflict:"restaurant_id"});
+    const {data,error}=await supabase.from("restaurant_settings").update(settings as never)
+      .eq("restaurant_id",t.restaurantId).select("restaurant_id").maybeSingle();
     if(error)throw new HttpError(400,error.message);
+    if(!data)throw new HttpError(404,"Restaurant settings were not initialized.");
   }
   return {ok:true};
 });
