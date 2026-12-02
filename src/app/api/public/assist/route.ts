@@ -5,7 +5,7 @@ export const POST=handle(async(req)=>{
  const b=await body<{slug:string;tableCode?:string;cardToken?:string;kind?:string;message?:string}>(req);
  const supabase=await createClient();
  const {data,error}=await supabase.rpc("create_public_assistance",{
-  p_slug:String(b.slug??"").toLowerCase(),p_table_code:b.tableCode??null,p_card_token:b.cardToken??null,
+  p_slug:String(b.slug??"").toLowerCase(),p_table_code:b.tableCode??"",p_card_token:b.cardToken??"",
   p_kind:["waiter","bill","water","help","payment"].includes(String(b.kind))?String(b.kind):"waiter",
   p_message:String(b.message??"").slice(0,500),
  });
