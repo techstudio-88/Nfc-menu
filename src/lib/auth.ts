@@ -39,6 +39,7 @@ export async function getSession(): Promise<Session | null> {
   if (context.user_id !== authUser.id || context.disabled) return null;
 
   const membership = context.memberships?.[0] ?? null;
+  if (!membership && !context.is_platform_admin) return null;
   let employeeId: string | null = null;
   if (membership) {
     const { data: employee } = await supabase
@@ -101,5 +102,6 @@ export function homeFor(s: Session) {
   if (s.user.platformRole === "platform_admin") return "/admin";
   if (s.role === "kitchen") return "/kitchen";
   if (s.role === "waiter") return "/staff";
+  if (s.role === "cashier") return "/dashboard/pos";
   return "/dashboard";
 }
