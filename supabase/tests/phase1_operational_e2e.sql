@@ -25,7 +25,18 @@ begin
  values('QA Restaurant Two','qa-restaurant-two','active',u2,trial_id) returning id into r2;
  insert into public.restaurant_members(restaurant_id,user_id,role)
  values(r1,u1,'owner'),(r2,u2,'owner'),(r1,u3,'kitchen'),(r1,u4,'waiter'),(r1,u5,'cashier'),(r1,u6,'waiter');
+ insert into public.employees(restaurant_id,user_id,name,title)
+ values(r1,u3,'QA Kitchen','kitchen'),(r1,u4,'QA Waiter','waiter'),(r1,u5,'QA Cashier','cashier'),(r1,u6,'QA Disabled','waiter');
  update public.profiles set disabled_at=now() where id=u6;
+ if has_column_privilege('authenticated','public.restaurants','status','UPDATE')
+   or has_column_privilege('authenticated','public.restaurants','plan_id','UPDATE')
+   or has_column_privilege('authenticated','public.profiles','disabled_at','UPDATE')
+   or has_column_privilege('authenticated','public.restaurant_members','role','UPDATE')
+   or has_column_privilege('authenticated','public.employees','active','UPDATE')
+   then raise exception 'A privileged column remains writable by authenticated users'; end if;
+ if not has_column_privilege('authenticated','public.employees','on_duty','UPDATE')
+   or not has_column_privilege('authenticated','public.restaurants','name','UPDATE')
+   then raise exception 'A required safe column grant is missing'; end if;
  insert into public.subscriptions(restaurant_id,plan_id,status,current_period_end)
  values(r1,trial_id,'trialing',now()+interval '14 days'),(r2,trial_id,'trialing',now()+interval '14 days');
  insert into public.restaurant_settings(restaurant_id,currency,timezone,tax_rate_bps,service_charge_bps,fee_paise,payment_methods)
@@ -86,21 +97,33 @@ begin
   raise exception 'Cross-tenant order transition was accepted';
  exception when others then if sqlerrm='Cross-tenant order transition was accepted' then raise; end if; end;
 
- -- Waiter cannot directly alter kitchen queue or elevate order priority.
+ -- Waiter can only toggle their own duty flag, not employee identity or kitchen state.
  perform set_config('request.jwt.claim.sub',u4::text,true);
- update public.kitchen_order_items set status='ready' where order_id=(result->>'order_id')::uuid and station_id=s1;
+ update public.employees set on_duty=false where restaurant_id=r1 and user_id=u4;
  get diagnostics n=row_count;
- if n<>0 then raise exception 'Waiter was able to update kitchen queue directly'; end if;
+ if n<>1 then raise exception 'Waiter could not update own duty status'; end if;
+ update public.employees set on_duty=false where restaurant_id=r1 and user_id=u3;
+ get diagnostics n=row_count;
+ if n<>0 then raise exception 'Waiter changed another employee duty status'; end if;
+ begin
+  update public.employees set active=false where restaurant_id=r1 and user_id=u4;
+  raise exception 'Waiter was able to change employee active state';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  update public.kitchen_order_items set status='ready' where order_id=(result->>'order_id')::uuid and station_id=s1;
+  raise exception 'Waiter was able to update kitchen queue directly';
+ exception when insufficient_privilege then null;
+ end;
  begin
   perform public.staff_set_order_priority((result->>'order_id')::uuid,true);
   raise exception 'Waiter was able to set order priority';
  exception when others then if sqlerrm='Waiter was able to set order priority' then raise; end if; end;
 
- -- Kitchen role can operate its station and set order priority.
+ -- Kitchen role can operate its station and set order priority only through RPCs.
  perform set_config('request.jwt.claim.sub',u3::text,true);
- update public.kitchen_order_items set status='preparing' where order_id=(result->>'order_id')::uuid and station_id=s1;
- get diagnostics n=row_count;
- if n=0 then raise exception 'Kitchen role could not update its own queue'; end if;
+ action_result:=public.staff_change_kitchen_status((result->>'order_id')::uuid,s1,'preparing');
+ if not coalesce((action_result->>'ok')::boolean,false) then raise exception 'Kitchen status RPC failed'; end if;
  action_result:=public.staff_set_order_priority((result->>'order_id')::uuid,true);
  if not coalesce((action_result->>'ok')::boolean,false) then raise exception 'Kitchen priority action failed'; end if;
 
