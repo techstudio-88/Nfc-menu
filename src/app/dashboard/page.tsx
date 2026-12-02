@@ -113,7 +113,7 @@ export default function Overview() {
             <div className="flex h-56 items-end gap-1.5" role="img" aria-label="Daily revenue bar chart">
               {series.map((p, i) => (
                 <div key={p.key} className="group relative flex h-full flex-1 flex-col justify-end">
-                  <motion.div initial={{ height: 0, opacity: .4 }} animate={{ height: `${Math.max(2, (p.revenue / max) * 100)}%`, opacity: 1 }} transition={{ duration: .72, delay: .035 * i, ease: [0.22, 1, 0.36, 1] }} className="rounded-t-md bg-gradient-to-t from-emerald-700 via-emerald-500 to-lime-300 transition-[filter] group-hover:brightness-125" />
+                  <motion.div initial={motionLite ? { height: `${Math.max(2, (p.revenue / max) * 100)}%`, opacity: 1 } : { height: 0, opacity: .4 }} animate={{ height: `${Math.max(2, (p.revenue / max) * 100)}%`, opacity: 1 }} transition={motionLite ? { duration: 0 } : { duration: .72, delay: .035 * i, ease: [0.22, 1, 0.36, 1] }} className="rounded-t-md bg-gradient-to-t from-emerald-700 via-emerald-500 to-lime-300 transition-[filter] group-hover:brightness-125" />
                   <span className="pointer-events-none absolute -top-8 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-brand-night px-2 py-1 text-xs text-[#ffffff] group-hover:block">
                     {formatMoney(p.revenue, cur)} · {p.count}
                   </span>
