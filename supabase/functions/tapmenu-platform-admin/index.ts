@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
    const name=String(b.restaurantName??"").trim().slice(0,160),ownerName=String(b.ownerName??"").trim().slice(0,120),username=String(b.username??"").trim().toLowerCase(),password=String(b.password??""),slug=slugify(String(b.slug??b.restaurantName??"")),planId=String(b.planId??""),days=Math.max(1,Math.min(3650,Number(b.durationDays)||30));
    if(name.length<2||ownerName.length<2||!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)||password.length<8||password.length>128||!/^[0-9a-f-]{36}$/i.test(planId))return json({error:"Enter restaurant, owner, username, password (8+ chars), and plan"},400);
    const {data:plan}=await admin.from("subscription_plans").select("id").eq("id",planId).eq("is_active",true).maybeSingle();if(!plan)return json({error:"Active plan not found"},400);
-   const email=username+"@accounts.tapmenu.invalid";const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:ownerName,username}});if(createError||!created.user)return json({error:createError?.message??"Could not create owner"},409);
+   const email=username+"@accounts.tapmenu.invalid";const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:ownerName,username}});if(createError||!created.user)return json({error:createError?.message?.toLowerCase().includes("already")?"That username is already taken.":createError?.message??"Could not create owner"},409);
    const ownerId=created.user.id;const {error:registryError}=await admin.schema("tapmenu_private").from("login_usernames").insert({username,user_id:ownerId,account_type:"owner"});if(registryError){await admin.auth.admin.deleteUser(ownerId);return json({error:registryError.code==="23505"?"Username already taken":registryError.message},409);}
    const cleanup=async()=>{await admin.from("restaurants").delete().eq("primary_owner_user_id",ownerId);await admin.auth.admin.deleteUser(ownerId)};
    const {data:restaurant,error:re}=await admin.from("restaurants").insert({name,slug,status:"active",primary_owner_user_id:ownerId,legal_name:name,plan_id:planId}).select("id,slug,name").single();if(re||!restaurant){await cleanup();return json({error:re?.message??"Restaurant creation failed"},400);}
@@ -35,6 +35,7 @@ Deno.serve(async(req:Request)=>{
   }
   if(action==="reviewAccessRequest"){
    const id=String(b.id??"");const status=String(b.status??"");
+   if(status==="approved")return json({error:"Use Create restaurant to assign a unique owner username, password and subscription. Email-based onboarding is disabled."},400);
    const {data:request,error}=await admin.from("workspace_access_requests").select("*").eq("id",id).maybeSingle();
    if(error||!request)return json({error:"Access request not found"},404);
    if(request.status!=="pending")return json({error:"Request already reviewed"},409);
@@ -157,7 +158,7 @@ Deno.serve(async(req:Request)=>{
     admin.from("employees").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
     admin.from("orders").select("total_paise,payment_status",{count:"exact"}).eq("restaurant_id",r.id).gte("created_at",new Date(Date.now()-30*86400000).toISOString()).limit(10000),
    ]);
-   const subscription=Array.isArray(r.subscriptions)?r.subscriptions[0]:r.subscriptions;rows.push({id:r.id,name:r.name,slug:r.slug,status:r.status,createdAt:r.created_at,planId:subscription?.plan_id??null,planName:subscription?.subscription_plans?.name??null,subStatus:subscription?.status??null,periodEnd:subscription?.current_period_end??null,branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0,orders30:orders.count??(orders.data??[]).length,revenue30:(orders.data??[]).filter(o=>o.payment_status==="paid").reduce((sum,o)=>sum+o.total_paise,0),owner:ownerUser?.data.user?.email??""});
+   const subscription=Array.isArray(r.subscriptions)?r.subscriptions[0]:r.subscriptions;rows.push({id:r.id,name:r.name,slug:r.slug,status:r.status,createdAt:r.created_at,planId:subscription?.plan_id??null,planName:subscription?.subscription_plans?.name??null,subStatus:subscription?.status??null,periodEnd:subscription?.current_period_end??null,branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0,orders30:orders.count??(orders.data??[]).length,revenue30:(orders.data??[]).filter(o=>o.payment_status==="paid").reduce((sum,o)=>sum+o.total_paise,0),owner:String(ownerUser?.data.user?.user_metadata?.username??ownerUser?.data.user?.email??"")});
   }
   return json({rows});
  }
