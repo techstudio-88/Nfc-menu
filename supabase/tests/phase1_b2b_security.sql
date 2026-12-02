@@ -1,6 +1,6 @@
 -- TapMenu Phase 1 schema/security smoke tests.
 -- Run with: supabase test db (or execute this file in the SQL editor as postgres).
-do $$
+do $tapmenu$
 declare
   expected text[] := array[
     'profiles','subscription_plans','restaurants','restaurant_members',
@@ -101,6 +101,6 @@ begin
   end if;
 
 end;
-$;
+$tapmenu$;
 
 select 'TapMenu Phase 1 schema/security smoke tests passed' as result;
