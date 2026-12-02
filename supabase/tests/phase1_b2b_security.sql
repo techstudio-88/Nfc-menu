@@ -1,0 +1,49 @@
+-- TapMenu Phase 1 schema/security smoke tests.
+-- Run with: supabase test db (or execute this file in the SQL editor as postgres).
+do $$
+declare
+  expected text[] := array[
+    'profiles','subscription_plans','restaurants','restaurant_members',
+    'restaurant_settings','subscriptions','restaurant_invites','platform_audit_logs'
+  ];
+  t text;
+begin
+  foreach t in array expected loop
+    if not exists (
+      select 1 from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relname = t
+        and c.relkind = 'r' and c.relrowsecurity
+    ) then
+      raise exception 'RLS missing or table missing: public.%', t;
+    end if;
+  end loop;
+
+  if has_table_privilege('anon', 'public.profiles', 'select') then
+    raise exception 'anon must not read profiles';
+  end if;
+  if has_table_privilege('authenticated', 'public.profiles', 'update') then
+    raise exception 'authenticated must not have unrestricted profile update';
+  end if;
+  if has_function_privilege('anon', 'tapmenu_private.is_platform_admin()', 'execute') then
+    raise exception 'anon must not execute platform-admin helper';
+  end if;
+  if has_table_privilege('authenticated', 'tapmenu_private.platform_admins', 'select') then
+    raise exception 'authenticated must not read platform admin allowlist';
+  end if;
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'restaurant_members_one_owner'
+  ) then
+    raise exception 'single-owner uniqueness index missing';
+  end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'on_tapmenu_auth_user_created' and not tgisinternal
+  ) then
+    raise exception 'Auth profile trigger missing';
+  end if;
+end;
+$$;
+
+select 'TapMenu Phase 1 schema/security smoke tests passed' as result;
