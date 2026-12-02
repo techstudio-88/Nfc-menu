@@ -52,6 +52,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
   const [added, setAdded] = useState<{ id: number; name: string } | null>(null);
   const [assistOpen, setAssistOpen] = useState(false);
   const [assistMsg, setAssistMsg] = useState("");
+  const [assistKind, setAssistKind] = useState<string | null>(null);
   const [assistBusy, setAssistBusy] = useState(false);
   const [assistError, setAssistError] = useState(false);
   const [manualTable, setManualTable] = useState("");
@@ -193,6 +194,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
     if (!tableCode || assistBusy) return;
     setAssistBusy(true);
     setAssistError(false);
+    setAssistKind(kind);
     setAssistMsg("");
     try {
       const message = kind === "payment" ? "Guest is ready to pay. Please bring the bill and payment options." : kind === "bill" ? "Guest requested the bill." : kind === "water" ? "Guest requested drinking water." : "Guest requested a waiter.";
@@ -317,9 +319,22 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
             <AnimatePresence>
               {assistOpen && (
                 <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed bottom-24 right-4 z-[10000] w-[min(370px,calc(100vw-2rem))] rounded-3xl border c-line bg-white/95 p-4 text-slate-900 shadow-[0_24px_80px_rgba(3,45,31,.22)] backdrop-blur-2xl">
-                  {assistMsg ? (
-                    <p className="p-3 text-center text-sm font-semibold text-emerald-800">✓ {assistMsg}</p>
-                  ) : (
+                  <AnimatePresence mode="wait" initial={false}>
+                    {assistMsg && !assistError ? (
+                      <motion.div key={"assist-success-" + assistKind} initial={lite ? { opacity: 0 } : { opacity: 0, y: 18, scale: .94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: .98 }} transition={{ type: "spring", stiffness: 320, damping: 24 }} role="status" className="overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 text-center">
+                        <motion.div initial={lite ? { opacity: 1 } : { scale: .55, rotate: -18, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 15, delay: .06 }} className="relative mx-auto grid h-16 w-16 place-items-center rounded-[1.35rem] bg-emerald-600 text-3xl text-white shadow-[0_12px_32px_rgba(5,150,105,.28)]">
+                          <motion.span initial={{ scale: .2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: .32, delay: .18 }}>✓</motion.span>
+                          {!lite && <motion.span aria-hidden="true" initial={{ scale: .55, opacity: .6 }} animate={{ scale: 1.8, opacity: 0 }} transition={{ duration: .75, repeat: 1 }} className="absolute inset-0 rounded-[1.35rem] border-2 border-emerald-400" />}
+                        </motion.div>
+                        <motion.p initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .16 }} className="mt-4 text-[10px] font-extrabold uppercase tracking-[.22em] text-emerald-700">Request sent</motion.p>
+                        <motion.h3 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .22 }} className="mt-1 text-xl font-bold text-slate-900">{assistKind === "water" ? "Water is on its way" : assistKind === "waiter" ? "Your waiter has been notified" : assistKind === "bill" ? "Bill request received" : "Payment assistance requested"}</motion.h3>
+                        <p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-slate-600">{assistMsg}</p>
+                        <div className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-emerald-700/10 bg-white/80 px-3 py-2 text-[11px] font-semibold text-emerald-800"><motion.span animate={lite ? undefined : { scale: [1, 1.25, 1] }} transition={{ repeat: Infinity, duration: 1.8 }} className="h-2 w-2 rounded-full bg-emerald-500" />Sent to restaurant staff</div>
+                      </motion.div>
+                    ) : (
+                      <motion.div key="assist-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                        <div>
+                          <div className="mb-3 flex items-center justify-between">
                     <div>
                       <div className="mb-3 flex items-center justify-between">
                         <div><p className="text-sm font-bold text-slate-900">How can we help?</p><p className="mt-0.5 text-xs text-slate-500">Your team will get a request for this table.</p></div>
@@ -336,8 +351,10 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
                       {assistMsg && <p role="status" className={`mb-3 rounded-xl px-3 py-2 text-xs ${assistError ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{assistMsg}</p>}
                       <div className="grid grid-cols-2 gap-2">{[["waiter","♟","Call waiter","Ask someone to visit your table"],["water","💧","Bring water","Request drinking water"],["bill","🧾","Request bill","Ask staff to prepare your table bill"],["payment","₹","Ready to pay","Ask staff for payment options"]].map(([k, icon, label, detail]) => (<button key={k} disabled={!tableCode || assistBusy} onClick={() => sendAssist(k)} className="group rounded-2xl border border-emerald-900/10 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-600/30 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-lg text-emerald-800">{icon}</span><span className="mt-2 block text-sm font-semibold text-slate-900">{assistBusy ? "Sending…" : label}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{detail}</span></button>))}</div>
                       {!tableCode && <p className="mt-2 text-[11px] text-slate-500">Enter the table number shown on your table to enable requests.</p>}
-                    </div>
-                  )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
               )}
             </AnimatePresence>
