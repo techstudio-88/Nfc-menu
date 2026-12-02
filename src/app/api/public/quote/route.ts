@@ -1,5 +1,5 @@
 import { body, handle, HttpError } from "@/lib/api";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import { computeTotals, nowHHMM, resolveItem, withinSchedule, type GroupDTO, type Selection, type VariantDTO } from "@/lib/pricing";
 import type { OrderInput } from "@/lib/order-types";
 
@@ -13,7 +13,7 @@ export const POST=handle(async(req)=>{
  const slug=String(b.slug??"").trim().toLowerCase();
  if(!slug)throw new HttpError(400,"Restaurant slug is required.");
  if(!Array.isArray(b.items)||b.items.length<1||b.items.length>40)throw new HttpError(400,"Your cart is empty or too large.");
- const supabase=await createClient();
+ const supabase=createPublicClient();
  const {data,error}=await supabase.rpc("get_public_menu",{p_slug:slug});
  if(error)throw new HttpError(500,"Could not load this restaurant menu.");
  if(!data)throw new HttpError(404,"Restaurant not found.");
