@@ -50,7 +50,7 @@ function CreateRestaurant() {
         <Field label="Public menu slug"><Input value={form.slug} onChange={e=>update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,""))} placeholder="the-olive-kitchen"/></Field>
         <Field label="Owner full name"><Input value={form.ownerName} onChange={e=>update("ownerName",e.target.value)}/></Field>
         <Field label="Owner username"><Input value={form.username} onChange={e=>update("username",e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,""))} placeholder="olive.owner"/></Field>
-        <Field label="Initial password"><Input type="text" value={form.password} onChange={e=>update("password",e.target.value)} placeholder="At least 8 characters"/></Field>
+        <Field label="Initial password"><Input type="password" value={form.password} onChange={e=>update("password",e.target.value)} placeholder="At least 10 characters"/></Field>
         <Field label="Subscription plan"><Select value={form.planId} onChange={e=>update("planId",e.target.value)}><option value="">Select plan</option>{(plans.data?.rows??[]).filter((p:any)=>p.active).map((p:any)=><option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
         <Field label="Subscription duration (days)"><Input type="number" min="1" max="3650" value={form.durationDays} onChange={e=>update("durationDays",e.target.value)}/></Field>
       </div>
