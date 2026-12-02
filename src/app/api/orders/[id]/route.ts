@@ -20,7 +20,7 @@ export const POST=handle(async(req,ctx)=>{
   case "assign":
    if(!["owner","manager"].includes(t.role))throw new HttpError(403,"Management role required.");
    if(b.employeeId&&!isUuid(b.employeeId))throw new HttpError(400,"Invalid employee.");
-   result=await supabase.rpc("staff_assign_order",{p_order_id:id,p_employee_id:b.employeeId??null});
+   result=await supabase.rpc("staff_assign_order",{p_order_id:id,p_employee_id:b.employeeId??""});
    break;
   case "paid":
    result=await supabase.rpc("staff_mark_order_paid",{p_order_id:id});
