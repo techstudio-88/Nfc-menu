@@ -14,6 +14,7 @@ export function Shell({ nav, brand, sub, user, restaurantSlug, theme, children }
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const isDemo = user.toLowerCase().startsWith("demo-");
   const guest = restaurantSlug ? `/r/${restaurantSlug}?table=T04` : "/";
   const logout = async () => {
@@ -92,6 +93,31 @@ export function Shell({ nav, brand, sub, user, restaurantSlug, theme, children }
         )}
         {children}
       </main>
+      <button type="button" className="tm-help-fab" onClick={() => setHelpOpen((v) => !v)} aria-expanded={helpOpen} aria-controls="restaurantos-help-panel">
+        <span aria-hidden>✦</span> {helpOpen ? "Close help" : "Help centre"}
+      </button>
+      {helpOpen && <>
+        <button type="button" className="tm-help-backdrop" aria-label="Close help centre" onClick={() => setHelpOpen(false)} />
+        <section id="restaurantos-help-panel" className="tm-help-panel p-5" role="dialog" aria-modal="true" aria-labelledby="restaurantos-help-title">
+          <div className="flex items-start justify-between gap-3">
+            <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-700">RestaurantOS support</p><h2 id="restaurantos-help-title" className="mt-1 text-xl font-semibold text-ink">How can we help?</h2><p className="mt-1 text-xs text-mute">Quick access to the tools you use most.</p></div>
+            <button type="button" onClick={() => setHelpOpen(false)} aria-label="Close" className="rounded-full border border-line px-3 py-1.5 text-sm text-mute">✕</button>
+          </div>
+          <div className="mt-4 grid gap-2">
+            {[
+              {href:"/dashboard/menu",icon:"🍽️",title:"Menu & dishes",desc:"Edit items, prices, photos and availability"},
+              {href:"/dashboard/orders",icon:"🧾",title:"Orders",desc:"Review incoming orders and order status"},
+              {href:"/kitchen",icon:"👨‍🍳",title:"Kitchen display",desc:"Manage preparation and ready orders"},
+              {href:"/dashboard/inventory",icon:"📦",title:"Inventory",desc:"Track stock and ingredients"},
+              {href:"/dashboard/reports",icon:"📊",title:"Reports & analytics",desc:"Understand sales and performance"},
+              {href:"/dashboard/settings",icon:"⚙️",title:"Settings & support",desc:"Workspace settings and contact support"}
+            ].map((item) => <Link key={item.href} href={item.href} onClick={() => setHelpOpen(false)} className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3 transition hover:border-emerald-300 hover:bg-emerald-50">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xl shadow-sm">{item.icon}</span><span className="min-w-0"><span className="block text-sm font-semibold text-ink">{item.title}</span><span className="mt-0.5 block text-[11px] text-mute">{item.desc}</span></span><span className="ml-auto text-emerald-700">›</span>
+            </Link>)}
+          </div>
+          <p className="mt-4 rounded-xl bg-[#f2faf5] px-3 py-2 text-[11px] leading-relaxed text-[#426354]">For a support request, open <b>Settings → Plan & support</b> and send a message. You can follow its status there.</p>
+        </section>
+      </>}
     </div>
   );
 }
