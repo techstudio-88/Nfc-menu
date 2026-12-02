@@ -15,7 +15,7 @@ export const POST=handle(async(req,ctx)=>{
    break;
   case "station":
    if(!isUuid(b.stationId))throw new HttpError(400,"Invalid station.");
-   result=await supabase.rpc("staff_change_kitchen_status",{p_order_id:id,p_station_id:b.stationId,p_to_status:String(b.to??"")});
+   result=await supabase.rpc("staff_change_kitchen_status",{p_order_id:id,p_station_id:b.stationId!,p_to_status:String(b.to??"")});
    break;
   case "assign":
    if(!["owner","manager"].includes(t.role))throw new HttpError(403,"Management role required.");
