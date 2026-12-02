@@ -31,7 +31,7 @@ export const POST=handle(async(req)=>{
  const notes=[channel?"Channel: "+channel:"",b.customerName?"Customer: "+b.customerName:"",String(b.notes??"")].filter(Boolean).join(" · ").slice(0,1000);
  const {data,error}=await supabase.rpc("place_guest_order",{
   p_slug:t.restaurant.slug,p_client_key:"pos-"+randomUUID(),p_items:items,p_payment_method:paymentMethod,
-  p_table_code:tableCode,p_language:"en",p_notes:notes,
+  p_table_code:tableCode,p_language:"en",p_notes:notes,p_coupon_code:null,
  });
  if(error)throw new HttpError(422,error.message);
  const placed=data as {order_id:string;order_no:number;total_paise:number};
