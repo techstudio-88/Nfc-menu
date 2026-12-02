@@ -24,9 +24,16 @@ Restaurant owner/manager dashboard; platform console; username/password login; o
 - Guest menu read remains available to authenticated users as well as anon, so owners can open QR links while signed in.
 
 ## Release status
-- Latest source is on `phase-1-secure-b2b-foundation` at `15b568af1b63b6d17f02888caf643e4356b95de5`; GitHub Actions passed lint, typecheck, production build and 7/7 Playwright tests. Cashier has a dedicated `/cashier` workspace and POS order access.
+- latest source is on `phase-1-secure-b2b-foundation` at `008b0f3c6b55f199c963d8006e5a50ebc6243148`; GitHub Actions passed lint, typecheck, production build and 7/7 Playwright tests. Cashier has a dedicated `/cashier` workspace and POS order access.
 - Vercel blocked a fresh Preview deployment at the daily 100-deployment quota (retry after 24 hours). The existing Ready Preview is older than the latest source; Production remains untouched.
 - Authenticated browser regression must be repeated against a fresh Preview with an authorized session.
 - Supabase Auth leaked-password protection is still disabled.
 - Online gateway checkout/webhooks remain disabled pending provider credentials and signed webhook setup. Cash/manual UPI remain available.
 - The original TapMenu Feature Document (100 features: 60 demo + 40 full version) is not currently accessible from the project Library or repository; feature-by-feature sign-off remains open until that exact source is available.
+
+
+## Cashier workspace regression fix (2026-12-02)
+- Added a dedicated `/cashier` route and role-scoped layout; cashier no longer enters the owner-only `/dashboard` layout.
+- Added `cashier` to the page guard and POS API authorization, and routed cashier login directly to `/cashier`.
+- Expanded unauthenticated Playwright coverage for `/cashier` and `/api/pos`.
+- Latest CI commit `008b0f3c6b55f199c963d8006e5a50ebc6243148` passed lint, typecheck, production build and all 7 Playwright tests.
