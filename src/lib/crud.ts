@@ -7,7 +7,7 @@ type FT = "string" | "int" | "bool" | "json" | "uuid" | "hhmm" | "date";
 type Field = { t: FT; req?: boolean; ref?: string; max?: number; min?: number; upper?: boolean; enum?: string[] };
 type Resource = {
   table: string; fields: Record<string, Field>; order: string[];
-  limit?: "maxBranches" | "maxTables" | "maxMenuItems";
+  limit?: "maxBranches" | "maxTables" | "maxMenuItems" | "maxEmployees";
   readonly?: boolean; defaults?: () => Record<string, unknown>; filters?: string[];
 };
 const str = (req = false, max = 300): Field => ({ t: "string", req, max });
@@ -59,7 +59,7 @@ export async function getLimits(restaurantId:string) {
   const supabase=await createClient();
   const {data}=await supabase.from("subscriptions").select("subscription_plans(limits,name)").eq("restaurant_id",restaurantId).maybeSingle();
   const row=data as unknown as {subscription_plans:{limits:Record<string,number>;name:string}|null}|null;
-  const plan=row?.subscription_plans ?? null;
+  const plan=(row?.subscription_plans ?? null) as ({limits:Record<string,number>;name:string}|null);
   return plan ? { ...plan.limits, name:plan.name } : null;
 }
 export async function checkLimit(restaurantId:string,key:keyof typeof LIMIT_TABLES) {
