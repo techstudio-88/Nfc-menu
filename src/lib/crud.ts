@@ -58,7 +58,8 @@ export function resourceOr404(name:string) {
 export async function getLimits(restaurantId:string) {
   const supabase=await createClient();
   const {data}=await supabase.from("subscriptions").select("subscription_plans(limits,name)").eq("restaurant_id",restaurantId).maybeSingle();
-  const row=data as unknown as {subscription_plans:{limits:Record<string,number>;name:string}|null}|null;\n  const plan=row?.subscription_plans ?? null;
+  const row=data as unknown as {subscription_plans:{limits:Record<string,number>;name:string}|null}|null;
+  const plan=row?.subscription_plans ?? null;
   return plan ? { ...plan.limits, name:plan.name } : null;
 }
 export async function checkLimit(restaurantId:string,key:keyof typeof LIMIT_TABLES) {
