@@ -67,7 +67,7 @@ export async function getSession(): Promise<Session | null> {
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  if (!/^\\d+$/.test(exp) || !Number.isSafeInteger(Number(exp)) || Number(exp) < Date.now() / 1000) return null;
+  if (!/^\d+$/.test(exp) || !Number.isSafeInteger(Number(exp)) || Number(exp) < Date.now() / 1000) return null;
 
   const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
   if (!user || user.disabled) return null;
