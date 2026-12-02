@@ -1,5 +1,5 @@
 import { handle, HttpError } from "@/lib/api";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import { nowHHMM, withinSchedule } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ type PublicItem = {
 
 export const GET = handle(async (req, ctx) => {
   const { slug } = await ctx.params;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase.rpc("get_public_menu", { p_slug: slug.toLowerCase() });
   if (error) throw new HttpError(500, "Could not load this restaurant menu.");
   if (!data) throw new HttpError(404, "Restaurant not found or not published.");
