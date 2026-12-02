@@ -34,14 +34,21 @@ Deno.serve(async(req:Request)=>{
    const name=String(request.restaurant_name).trim().slice(0,160);
    const slug=slugify(String(b.slug??name));
    if(!slug)return json({error:"Invalid restaurant slug"},400);
+   const {data:trialPlan,error:trialPlanError}=await admin.from("subscription_plans").select("id").eq("code","trial").eq("is_active",true).maybeSingle();
+   if(trialPlanError||!trialPlan){await admin.auth.admin.deleteUser(ownerId);return json({error:"The active Trial plan is not configured"},503);}
    const {data:restaurant,error:createError}=await admin.from("restaurants").insert({
-    name,slug,status:"active",primary_owner_user_id:ownerId,legal_name:name,
+    name,slug,status:"active",primary_owner_user_id:ownerId,legal_name:name,plan_id:trialPlan.id,
    }).select("id,slug,name").single();
    if(createError||!restaurant){await admin.auth.admin.deleteUser(ownerId);return json({error:createError?.message??"Restaurant creation failed"},400);}
    const {error:memberError}=await admin.from("restaurant_members").insert({restaurant_id:restaurant.id,user_id:ownerId,role:"owner",is_active:true});
    if(memberError){await admin.from("restaurants").delete().eq("id",restaurant.id);await admin.auth.admin.deleteUser(ownerId);return json({error:memberError.message},400);}
    const {error:settingsError}=await admin.from("restaurant_settings").insert({restaurant_id:restaurant.id,settings:{},currency:"INR",timezone:"Asia/Kolkata"});
    if(settingsError){await admin.from("restaurants").delete().eq("id",restaurant.id);await admin.auth.admin.deleteUser(ownerId);return json({error:settingsError.message},400);}
+   const {error:subscriptionError}=await admin.from("subscriptions").insert({
+    restaurant_id:restaurant.id,plan_id:trialPlan.id,status:"trialing",
+    starts_at:new Date().toISOString(),current_period_end:new Date(Date.now()+14*86400000).toISOString(),
+   });
+   if(subscriptionError){await admin.from("restaurants").delete().eq("id",restaurant.id);await admin.auth.admin.deleteUser(ownerId);return json({error:subscriptionError.message},400);}
    const {data:station}=await admin.from("kitchen_stations").insert({restaurant_id:restaurant.id,name:"Kitchen"}).select("id").single();
    if(station){
     const {data:cat}=await admin.from("menu_categories").insert({restaurant_id:restaurant.id,name:"Menu",station_id:station.id}).select("id").single();
@@ -60,10 +67,15 @@ Deno.serve(async(req:Request)=>{
    return json({ok:true});
   }
   if(action==="setPlan"){
-   const rid=String(b.restaurantId??""),planId=String(b.planId??""),status=["trialing","active","past_due","canceled"].includes(String(b.status))?String(b.status):"active";
+   const rid=String(b.restaurantId??""),planId=String(b.planId??""),status=["trialing","active","past_due","cancelled"].includes(String(b.status))?String(b.status):"active";
    if(!/^[0-9a-f-]{36}$/i.test(rid)||!/^[0-9a-f-]{36}$/i.test(planId))return json({error:"Invalid plan assignment"},400);
+   const {data:plan}=await admin.from("subscription_plans").select("id").eq("id",planId).eq("is_active",true).maybeSingle();
+   if(!plan)return json({error:"Active subscription plan not found"},404);
    const {error}=await admin.from("subscriptions").upsert({restaurant_id:rid,plan_id:planId,status,current_period_end:new Date(Date.now()+30*86400000).toISOString()},{onConflict:"restaurant_id"});
-   if(error)return json({error:error.message},400);return json({ok:true});
+   if(error)return json({error:error.message},400);
+   const {error:restaurantError}=await admin.from("restaurants").update({plan_id:planId}).eq("id",rid);
+   if(restaurantError)return json({error:restaurantError.message},400);
+   return json({ok:true});
   }
   if(action==="savePlan"){
    const id=String(b.id??"");
