@@ -38,7 +38,7 @@ function CreateRestaurant() {
   const update=(key:string,value:string)=>setForm(old=>({...old,[key]:value}));
   const submit=async()=>{
     setBusy(true);setCreated(null);
-    try{const result:any=await post({action:"createRestaurant",...form,durationDays:Number(form.durationDays)});setCreated(result);toast("Restaurant workspace created");setForm({restaurantName:"",slug:"",ownerName:"",username:"",password:"",planId:form.planId,durationDays:"30"});}
+    try{const result:any=await post({action:"createRestaurant",...form,durationDays:Number(form.durationDays)});setCreated({...result,initialPassword:form.password});toast("Restaurant workspace created");setForm({restaurantName:"",slug:"",ownerName:"",username:"",password:"",planId:form.planId,durationDays:"30"});}
     catch(e){toast(e instanceof Error?e.message:"Could not create restaurant","err");}
     finally{setBusy(false);}
   };
@@ -56,7 +56,7 @@ function CreateRestaurant() {
       </div>
       <Button variant="primary" className="w-full sm:w-auto" busy={busy} disabled={!form.restaurantName||!form.ownerName||!form.username||!form.password||!form.planId} onClick={submit}>Create restaurant + owner login</Button>
     </Card>
-    {created&&<Card className="space-y-3 border border-emerald-500/30"><h3 className="font-display text-xl text-white">Workspace created</h3><p className="text-sm text-neutral-300">Menu: /r/{created.restaurantSlug}</p><p className="text-sm text-neutral-300">Subscription ends: {new Date(created.subscriptionEndsAt).toLocaleString()}</p><div className="grid gap-2 sm:grid-cols-2"><Field label="Owner username"><Input readOnly value={created.ownerUsername}/></Field><Field label="Initial password"><Input readOnly value={form.password||"Password supplied during creation"}/></Field></div><p className="text-xs text-neutral-500">Copy the username and the password you supplied before leaving this page.</p></Card>}
+    {created&&<Card className="space-y-3 border border-emerald-500/30"><h3 className="font-display text-xl text-white">Workspace created</h3><p className="text-sm text-neutral-300">Menu: /r/{created.restaurantSlug}</p><p className="text-sm text-neutral-300">Subscription ends: {new Date(created.subscriptionEndsAt).toLocaleString()}</p><div className="grid gap-2 sm:grid-cols-2"><Field label="Owner username"><Input readOnly value={created.ownerUsername}/></Field><Field label="Initial password"><Input readOnly value={created.initialPassword}/></Field></div><p className="text-xs text-neutral-500">Copy the username and the password you supplied before leaving this page.</p></Card>}
   </div>;
 }
 
