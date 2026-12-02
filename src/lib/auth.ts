@@ -102,6 +102,6 @@ export function homeFor(s: Session) {
   if (s.user.platformRole === "platform_admin") return "/admin";
   if (s.role === "kitchen") return "/kitchen";
   if (s.role === "waiter") return "/staff";
-  if (s.role === "cashier") return "/dashboard/pos";
+  if (s.role === "cashier") return "/cashier";
   return "/dashboard";
 }
