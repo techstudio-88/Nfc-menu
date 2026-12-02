@@ -29,7 +29,7 @@ export default function Team() {
             <Card key={m.userId} className="grid items-center gap-3 !p-4 md:grid-cols-[1.2fr_150px_150px_auto_auto]">
               <div className="min-w-0">
                 <p className="truncate font-medium text-white">{m.name}</p>
-                <p className="truncate text-xs text-neutral-400">{m.email}</p>
+                <p className="truncate text-xs text-neutral-400">@{m.username}</p>
               </div>
               {m.role === "owner" ? (
                 <Badge tone="amber">owner</Badge>
@@ -85,7 +85,7 @@ export default function Team() {
 
 function AddStaff({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const toast = useToast();
-  const [f, setF] = useState({ name: "", email: "", password: "", role: "waiter" });
+  const [f, setF] = useState({ name: "", username: "", password: "", role: "waiter" });
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
@@ -102,8 +102,8 @@ function AddStaff({ onClose, onDone }: { onClose: () => void; onDone: () => void
     <Modal open onClose={onClose} title="Add employee">
       <div className="space-y-4">
         <Field label="Full name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
-        <Field label="Email (their login)"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-        <Field label="Temporary password" hint="At least 8 characters"><Input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
+        <Field label="Unique username"><Input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} placeholder="e.g. rahul.kitchen" /></Field>
+        <Field label="Password" hint="At least 8 characters. Share securely with your staff member."><Input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
         <Field label="Role" hint="Kitchen → kitchen display · Waiter → floor panel · Manager → full dashboard">
           <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option><option value="manager">Manager</option></Select>
         </Field>
