@@ -83,7 +83,7 @@ Deno.serve(async(req:Request)=>{
  }
  if(action==="create"){
   const username=String(b.username??"").trim().toLowerCase(),name=String(b.name??"").trim().slice(0,120),password=String(b.password??""),role=String(b.role??"waiter");
-  if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)||name.length<2||password.length<8)return json({error:"Use a unique username (3-30 letters, numbers, dot, dash or underscore), name and password of at least 8 characters"},400);
+  if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)||name.length<2||password.length<10)return json({error:"Use a unique username (3-30 letters, numbers, dot, dash or underscore), name and password of at least 10 characters"},400);
   const email=username+"@accounts.tapmenu.invalid";
   if(!["manager","kitchen","waiter","cashier"].includes(role))return json({error:"Invalid staff role"},400);
   const {data:subscription}=await admin.from("subscriptions").select("subscription_plans(limits)").eq("restaurant_id",restaurantId).maybeSingle();
@@ -95,11 +95,13 @@ Deno.serve(async(req:Request)=>{
   const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name,username}});
   if(createError||!created.user)return json({error:createError?.message??"Could not create staff account"},400);
   const userId=created.user.id;
+  const {error:registryError}=await admin.schema("tapmenu_private").from("login_usernames").insert({username,user_id:userId,restaurant_id:restaurantId,account_type:"staff"});
+  if(registryError){await admin.auth.admin.deleteUser(userId);return json({error:registryError.code==="23505"?"That username is already taken.":registryError.message},409);}
   const {error:memberError}=await admin.from("restaurant_members").insert({restaurant_id:restaurantId,user_id:userId,role,is_active:true});
   if(memberError){await admin.auth.admin.deleteUser(userId);return json({error:memberError.message},400)}
   const {error:employeeError}=await admin.from("employees").insert({restaurant_id:restaurantId,user_id:userId,name,title:role,active:true,on_duty:true});
   if(employeeError){await admin.from("restaurant_members").delete().eq("restaurant_id",restaurantId).eq("user_id",userId);await admin.auth.admin.deleteUser(userId);return json({error:employeeError.message},400)}
-  await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurantId,action:"staff.created",target_type:"auth_user",target_id:userId,metadata:{email,role}});
+  await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurantId,action:"staff.created",target_type:"auth_user",target_id:userId,metadata:{username,role}});
   return json({ok:true,userId,username,role});
  }
  return json({error:"Unknown action"},400);
