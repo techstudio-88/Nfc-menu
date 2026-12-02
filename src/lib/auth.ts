@@ -1,47 +1,5 @@
-import { cookies } from "next/headers";
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { employees, restaurantMembers, restaurants, users } from "@/db/schema";
+import { createClient } from "@/lib/supabase/server";
 import { HttpError } from "@/lib/api";
-
-const COOKIE = "tm_session";
-const SECRET = process.env.AUTH_SECRET || process.env.DATABASE_URL + "::tapmenu-dev-secret";
-const MAX_AGE = 60 * 60 * 24 * 14;
-
-export function hashPassword(pw: string) {
-  const salt = randomBytes(16).toString("hex");
-  const h = scryptSync(pw, salt, 64).toString("hex");
-  return `${salt}:${h}`;
-}
-
-export function verifyPassword(pw: string, stored: string) {
-  const [salt, h] = stored.split(":");
-  if (!salt || !h) return false;
-  const a = Buffer.from(h, "hex");
-  const b = scryptSync(pw, salt, 64);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-const sign = (payload: string) => createHmac("sha256", SECRET).update(payload).digest("base64url");
-
-export async function startSession(userId: string) {
-  const exp = Math.floor(Date.now() / 1000) + MAX_AGE;
-  const payload = `${userId}.${exp}`;
-  const jar = await cookies();
-  jar.set(COOKIE, `${payload}.${sign(payload)}`, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && process.env.INSECURE_COOKIES !== "1",
-    path: "/",
-    maxAge: MAX_AGE,
-  });
-}
-
-export async function endSession() {
-  const jar = await cookies();
-  jar.delete(COOKIE);
-}
 
 export type Session = {
   user: { id: string; email: string; name: string; platformRole: string };
@@ -51,75 +9,81 @@ export type Session = {
   employeeId: string | null;
 };
 
+type Membership = {
+  restaurant_id: string;
+  slug: string;
+  name: string;
+  status: string;
+  role: string;
+  theme?: string;
+  primary_color?: string;
+  accent_color?: string;
+};
+
+type TapMenuContext = {
+  user_id: string;
+  disabled: boolean;
+  is_platform_admin: boolean;
+  memberships: Membership[];
+};
+
 export async function getSession(): Promise<Session | null> {
-  const jar = await cookies();
-  const raw = jar.get(COOKIE)?.value;
-  if (!raw) return null;
-  const parts = raw.split(".");
-  if (parts.length !== 3) return null;
-  const [uid, exp, sig] = parts;
-  const expected = sign(`${uid}.${exp}`);
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  if (Number(exp) < Date.now() / 1000) return null;
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const authUser = authData.user;
+  if (authError || !authUser || !authUser.email) return null;
 
-  const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
-  if (!user || user.disabled) return null;
-  if (user.email.startsWith("demo-") && Date.now() - user.createdAt.getTime() > 24 * 60 * 60 * 1000) return null;
+  const { data, error } = await supabase.rpc("get_my_tapmenu_context");
+  if (error || !data) return null;
+  const context = data as unknown as TapMenuContext;
+  if (context.user_id !== authUser.id || context.disabled) return null;
 
-  const [m] = await db
-    .select({
-      role: restaurantMembers.role,
-      r: restaurants,
-    })
-    .from(restaurantMembers)
-    .innerJoin(restaurants, eq(restaurants.id, restaurantMembers.restaurantId))
-    .where(and(eq(restaurantMembers.userId, uid), eq(restaurantMembers.active, true)))
-    .limit(1);
-
+  const membership = context.memberships?.[0] ?? null;
+  if (!membership && !context.is_platform_admin) return null;
   let employeeId: string | null = null;
-  if (m) {
-    const [emp] = await db
-      .select({ id: employees.id, active: employees.active })
-      .from(employees)
-      .where(and(eq(employees.userId, uid), eq(employees.restaurantId, m.r.id)))
-      .limit(1);
-    if (emp) {
-      if (!emp.active) return null;
-      employeeId = emp.id;
-    }
+  if (membership) {
+    const { data: employee } = await supabase
+      .from("employees")
+      .select("id,active")
+      .eq("restaurant_id", membership.restaurant_id)
+      .eq("user_id", authUser.id)
+      .maybeSingle();
+    if (employee && !employee.active) return null;
+    employeeId = employee?.id ?? null;
   }
 
   return {
-    user: { id: user.id, email: user.email, name: user.name, platformRole: user.platformRole },
-    restaurantId: m?.r.id ?? null,
-    role: m?.role ?? null,
-    restaurant: m
-      ? {
-          id: m.r.id,
-          name: m.r.name,
-          slug: m.r.slug,
-          status: m.r.status,
-          theme: m.r.theme,
-          primaryColor: m.r.primaryColor,
-          accentColor: m.r.accentColor,
-        }
-      : null,
+    user: {
+      id: authUser.id,
+      email: authUser.email,
+      name: String(authUser.user_metadata?.display_name ?? authUser.user_metadata?.name ?? authUser.email.split("@")[0]),
+      platformRole: context.is_platform_admin ? "platform_admin" : "user",
+    },
+    restaurantId: membership?.restaurant_id ?? null,
+    role: membership?.role ?? null,
+    restaurant: membership ? {
+      id: membership.restaurant_id,
+      name: membership.name,
+      slug: membership.slug,
+      status: membership.status,
+      theme: membership.theme ?? "noir",
+      primaryColor: membership.primary_color ?? "#f59e0b",
+      accentColor: membership.accent_color ?? "#ea580c",
+    } : null,
     employeeId,
   };
 }
 
 export type TenantCtx = Session & { restaurantId: string; role: string; restaurant: NonNullable<Session["restaurant"]> };
 
-/** Require a signed-in member of a restaurant with one of the roles. All tenant queries must use ctx.restaurantId. */
+/** Require a signed-in active member of a restaurant. Database RLS remains the final tenant boundary. */
 export async function requireTenant(roles: string[], opts: { write?: boolean } = {}): Promise<TenantCtx> {
   const s = await getSession();
   if (!s) throw new HttpError(401, "Please sign in.");
   if (!s.restaurantId || !s.role || !s.restaurant) throw new HttpError(403, "No restaurant workspace on this account.");
   if (!roles.includes(s.role)) throw new HttpError(403, "You do not have permission for this action.");
-  if (opts.write && s.restaurant.status === "suspended") {
-    throw new HttpError(403, "This workspace is suspended. Contact platform support.");
+  if (opts.write && s.restaurant.status !== "active") {
+    throw new HttpError(403, "This workspace is not active. Contact platform support.");
   }
   return s as TenantCtx;
 }
@@ -132,11 +96,12 @@ export async function requirePlatformAdmin() {
 }
 
 export const OWNER_ROLES = ["owner", "manager"];
-export const ALL_STAFF = ["owner", "manager", "kitchen", "waiter"];
+export const ALL_STAFF = ["owner", "manager", "kitchen", "waiter", "cashier"];
 
 export function homeFor(s: Session) {
   if (s.user.platformRole === "platform_admin") return "/admin";
   if (s.role === "kitchen") return "/kitchen";
   if (s.role === "waiter") return "/staff";
+  if (s.role === "cashier") return "/cashier";
   return "/dashboard";
 }

@@ -1,11 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/ui";
 import PwaRegister from "@/components/PwaRegister";
 
-const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-cormorant", display: "swap" });
-const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "TapMenu 3D — NFC ordering for restaurants", template: "%s · TapMenu 3D" },
@@ -19,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#064b37", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en">
       <body className="min-h-dvh antialiased">
         <Providers>{children}</Providers>
         <PwaRegister />

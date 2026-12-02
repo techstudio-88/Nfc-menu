@@ -1,0 +1,1 @@
+create index if not exists menu_item_customization_groups_group_id_idx on public.menu_item_customization_groups(group_id);

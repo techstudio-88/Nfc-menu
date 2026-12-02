@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, minutesSince, useNow, useSpeech } from "@/lib/client";
 import { formatMoney } from "@/lib/pricing";
 import { orderToSpeech } from "@/lib/orderText";
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 import { Badge, Button, cx, Select, STATUS_TONE, useToast } from "@/components/ui";
 
 export function Customizations({ it, big }: { it: OrderView["items"][number]; big?: boolean }) {
@@ -152,7 +152,7 @@ export function OrderCard({
   const canAssign = ["owner", "manager", "waiter"].includes(role) && !["completed", "cancelled"].includes(order.status);
 
   return (
-    <article className={cx("rounded-2xl border bg-neutral-900/70 p-4 transition", highlight ? "border-amber-400/60 shadow-[0_0_40px_-10px_rgba(251,191,36,.5)]" : "border-white/10")} aria-label={`Order ${order.orderNo}`}>
+    <article id={`order-${order.id}`} className={cx("rounded-2xl border bg-neutral-900/70 p-4 transition", highlight ? "border-amber-400/60 shadow-[0_0_40px_-10px_rgba(251,191,36,.5)]" : "border-white/10")} aria-label={`Order ${order.orderNo}`}>
       <header className="flex flex-wrap items-center gap-2">
         <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-3 text-left" aria-expanded={open}>
           <span className="font-display text-2xl text-white">#{order.orderNo}</span>

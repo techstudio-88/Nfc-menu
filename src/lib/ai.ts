@@ -1,4 +1,4 @@
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 import { orderFactsForPrompt, requiredFacts, ruleSummary } from "@/lib/orderText";
 
 /* AI provider abstraction. Providers: openai | anthropic | rules (deterministic, no external call).

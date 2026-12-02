@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MenuItemFull } from "@/lib/orders";
+import type { MenuItemFull } from "@/lib/order-types";
 import { formatMoney, optionPrice, resolveItem, tr, trDesc, type Selection } from "@/lib/pricing";
 import type { Dict } from "@/lib/i18n";
 import type { Food3DApi, ViewName } from "./Food3D";

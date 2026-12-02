@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTrans
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MenuItemFull, MenuTree } from "@/lib/orders";
+import type { MenuItemFull, MenuTree } from "@/lib/order-types";
 import { api, flushOfflineOrderOutbox, queueOfflineOrder } from "@/lib/client";
 import { LANGS, t as dict, type Dict } from "@/lib/i18n";
 import { formatMoney, tr, trDesc } from "@/lib/pricing";
@@ -46,12 +46,14 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
   const [intro, setIntro] = useState(true);
   const [minIntro, setMinIntro] = useState(false);
   const [cat, setCat] = useState<string>("");
+  const [menuSearch, setMenuSearch] = useState("");
   const [dish, setDish] = useState<MenuItemFull | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [added, setAdded] = useState<{ id: number; name: string } | null>(null);
   const [assistOpen, setAssistOpen] = useState(false);
   const [assistMsg, setAssistMsg] = useState("");
+  const [assistKind, setAssistKind] = useState<string | null>(null);
   const [assistBusy, setAssistBusy] = useState(false);
   const [assistError, setAssistError] = useState(false);
   const [manualTable, setManualTable] = useState("");
@@ -156,7 +158,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
     if (cats.length && !cats.some((c) => c.id === cat)) setCat(cats[0].id);
   }, [cats, cat]);
 
-  const visible = useMemo(() => (cat === "__picks" ? items.filter((i) => i.featured) : items.filter((i) => i.categoryId === cat)), [items, cat]);
+  const visible = useMemo(() => (cat === "__picks" ? items.filter((i) => i.featured) : items.filter((i) => i.categoryId === cat)).filter((i) => !menuSearch.trim() || tr(i, lang).toLowerCase().includes(menuSearch.trim().toLowerCase()) || trDesc(i, lang).toLowerCase().includes(menuSearch.trim().toLowerCase())), [items, cat, menuSearch, lang]);
   const count = cart.reduce((a, l) => a + l.qty, 0);
   const brandColors = themeColors(data?.restaurant.primaryColor, data?.restaurant.accentColor);
   const brandPrimary = brandColors.primary;
@@ -193,6 +195,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
     if (!tableCode || assistBusy) return;
     setAssistBusy(true);
     setAssistError(false);
+    setAssistKind(kind);
     setAssistMsg("");
     try {
       const message = kind === "payment" ? "Guest is ready to pay. Please bring the bill and payment options." : kind === "bill" ? "Guest requested the bill." : kind === "water" ? "Guest requested drinking water." : "Guest requested a waiter.";
@@ -316,28 +319,39 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
             </div>
             <AnimatePresence>
               {assistOpen && (
-                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed bottom-24 right-4 z-[10000] w-[min(370px,calc(100vw-2rem))] rounded-3xl border c-line bg-white/95 p-4 text-slate-900 shadow-[0_24px_80px_rgba(3,45,31,.22)] backdrop-blur-2xl">
-                  {assistMsg ? (
-                    <p className="p-3 text-center text-sm font-semibold text-emerald-800">✓ {assistMsg}</p>
-                  ) : (
-                    <div>
-                      <div className="mb-3 flex items-center justify-between">
-                        <div><p className="text-sm font-bold text-slate-900">How can we help?</p><p className="mt-0.5 text-xs text-slate-500">Your team will get a request for this table.</p></div>
-                        <button onClick={() => setAssistOpen(false)} aria-label="Close help" className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600">✕</button>
-                      </div>
-                      {!data?.table || data.table.status !== "ok" ? (
-                        <label className="mb-3 block text-xs font-medium text-slate-600">
-                          Enter your table number
-                          <input value={manualTable} onChange={(e) => setManualTable(e.target.value.toUpperCase())} placeholder="e.g. T04" autoCapitalize="characters" className="mt-1.5 w-full rounded-xl border border-emerald-900/15 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15" />
-                        </label>
-                      ) : (
-                        <p className="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Table {tableCode}</p>
-                      )}
-                      {assistMsg && <p role="status" className={`mb-3 rounded-xl px-3 py-2 text-xs ${assistError ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{assistMsg}</p>}
-                      <div className="grid grid-cols-2 gap-2">{[["waiter","♟","Call waiter","Ask someone to visit your table"],["water","💧","Bring water","Request drinking water"],["bill","🧾","Request bill","Ask staff to prepare your table bill"],["payment","₹","Ready to pay","Ask staff for payment options"]].map(([k, icon, label, detail]) => (<button key={k} disabled={!tableCode || assistBusy} onClick={() => sendAssist(k)} className="group rounded-2xl border border-emerald-900/10 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-600/30 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-lg text-emerald-800">{icon}</span><span className="mt-2 block text-sm font-semibold text-slate-900">{assistBusy ? "Sending…" : label}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{detail}</span></button>))}</div>
-                      {!tableCode && <p className="mt-2 text-[11px] text-slate-500">Enter the table number shown on your table to enable requests.</p>}
-                    </div>
-                  )}
+                <motion.div initial={{ opacity: 0, y: -12, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: .97 }} transition={{ type: "spring", stiffness: 300, damping: 26 }} className="fixed bottom-24 right-4 z-[10000] w-[min(370px,calc(100vw-2rem))] rounded-3xl border c-line bg-white/95 p-4 text-slate-900 shadow-[0_24px_80px_rgba(3,45,31,.22)] backdrop-blur-2xl">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {assistMsg && !assistError ? (
+                      <motion.div key={"assist-success-" + assistKind} initial={lite ? { opacity: 0 } : { opacity: 0, y: 18, scale: .94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: .98 }} transition={{ type: "spring", stiffness: 320, damping: 24 }} role="status" className="overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 text-center">
+                        <motion.div initial={lite ? { opacity: 1 } : { scale: .55, rotate: -18, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 15, delay: .06 }} className="relative mx-auto grid h-16 w-16 place-items-center rounded-[1.35rem] bg-emerald-600 text-3xl text-white shadow-[0_12px_32px_rgba(5,150,105,.28)]">
+                          <motion.span initial={{ scale: .2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: .32, delay: .18 }}>✓</motion.span>
+                          {!lite && <motion.span aria-hidden="true" initial={{ scale: .55, opacity: .6 }} animate={{ scale: 1.8, opacity: 0 }} transition={{ duration: .75, repeat: 1 }} className="absolute inset-0 rounded-[1.35rem] border-2 border-emerald-400" />}
+                        </motion.div>
+                        <motion.p initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .16 }} className="mt-4 text-[10px] font-extrabold uppercase tracking-[.22em] text-emerald-700">Request sent</motion.p>
+                        <motion.h3 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .22 }} className="mt-1 text-xl font-bold text-slate-900">{assistKind === "water" ? "Water is on its way" : assistKind === "waiter" ? "Your waiter has been notified" : assistKind === "bill" ? "Bill request received" : "Payment assistance requested"}</motion.h3>
+                        <p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-slate-600">{assistMsg}</p>
+                        <div className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-emerald-700/10 bg-white/80 px-3 py-2 text-[11px] font-semibold text-emerald-800"><motion.span animate={lite ? undefined : { scale: [1, 1.25, 1] }} transition={{ repeat: Infinity, duration: 1.8 }} className="h-2 w-2 rounded-full bg-emerald-500" />Sent to restaurant staff</div>
+                      </motion.div>
+                    ) : (
+                      <motion.div key="assist-form" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                        <div className="mb-3 flex items-center justify-between">
+                          <div><p className="text-sm font-bold text-slate-900">How can we help?</p><p className="mt-0.5 text-xs text-slate-500">Your team will get a request for this table.</p></div>
+                          <button onClick={() => setAssistOpen(false)} aria-label="Close help" className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600">✕</button>
+                        </div>
+                        {!data?.table || data.table.status !== "ok" ? (
+                          <label className="mb-3 block text-xs font-medium text-slate-600">
+                            Enter your table number
+                            <input value={manualTable} onChange={(e) => setManualTable(e.target.value.toUpperCase())} placeholder="e.g. T04" autoCapitalize="characters" className="mt-1.5 w-full rounded-xl border border-emerald-900/15 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15" />
+                          </label>
+                        ) : (
+                          <p className="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Table {tableCode}</p>
+                        )}
+                        {assistError && assistMsg && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{assistMsg}</p>}
+                        <div className="grid grid-cols-2 gap-2">{[["waiter","♟","Call waiter","Ask someone to visit your table"],["water","💧","Bring water","Request drinking water"],["bill","🧾","Request bill","Ask staff to prepare your table bill"],["payment","₹","Ready to pay","Ask staff for payment options"]].map(([k, icon, label, detail]) => (<motion.button whileTap={{ scale: .97 }} whileHover={lite ? undefined : { y: -2 }} key={k} disabled={!tableCode || assistBusy} onClick={() => sendAssist(k)} className="group rounded-2xl border border-emerald-900/10 bg-white p-3 text-left shadow-sm transition hover:border-emerald-600/30 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"><motion.span animate={assistBusy && assistKind === k ? { rotate: 360 } : { rotate: 0 }} transition={assistBusy ? { repeat: Infinity, duration: .8, ease: "linear" } : { duration: .2 }} className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-lg text-emerald-800">{icon}</motion.span><span className="mt-2 block text-sm font-semibold text-slate-900">{assistBusy && assistKind === k ? "Sending…" : label}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{detail}</span></motion.button>))}</div>
+                        {!tableCode && <p className="mt-2 text-[11px] text-slate-500">Enter the table number shown on your table to enable requests.</p>}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -351,9 +365,17 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
           </header>
 
           <button onClick={() => { setAssistMsg(""); setAssistError(false); setAssistOpen((v) => !v); }} aria-label="Open table help" aria-expanded={assistOpen} className="fixed bottom-5 right-5 z-[10001] inline-flex items-center gap-2 rounded-full border border-white/20 bg-gradient-to-br from-emerald-700 to-emerald-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_12px_38px_rgba(3,74,49,.35)] transition hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(3,74,49,.42)] active:scale-95"><span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-base">?</span> Help</button>
+          {/* quick menu search */}
+          <section className="mx-auto max-w-5xl px-4 pt-6">
+            <label className="flex items-center gap-3 rounded-2xl border c-line bg-[var(--card)] px-4 py-3.5 shadow-[0_12px_32px_-26px_var(--brand)] transition focus-within:ring-2 focus-within:ring-[var(--brand)]/30">
+              <span className="text-xl c-muted" aria-hidden="true">⌕</span>
+              <input value={menuSearch} onChange={(e) => setMenuSearch(e.target.value)} placeholder="Search dishes, drinks and desserts…" aria-label="Search menu" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:opacity-60" />
+              {menuSearch && <button type="button" onClick={() => setMenuSearch("")} className="rounded-full px-2 py-1 text-xs c-muted hover:bg-black/5">Clear</button>}
+            </label>
+          </section>
           {/* category navigation */}
-          <nav className="sticky top-0 z-30 border-y c-line bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] backdrop-blur-xl" aria-label="Categories">
-            <div className="no-scrollbar mx-auto flex max-w-3xl gap-1 overflow-x-auto px-3">
+          <nav className="sticky top-0 z-30 mt-5 border-y c-line bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] backdrop-blur-xl" aria-label="Categories">
+            <div className="no-scrollbar mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3">
               {cats.map((c) => (
                 <button key={c.id} onClick={() => setCat(c.id)} aria-current={cat === c.id} className={`relative shrink-0 px-4 py-3.5 text-sm font-medium transition ${cat === c.id ? "c-fg" : "c-muted"}`}>
                   {c.name}
@@ -363,7 +385,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
             </div>
           </nav>
 
-          <main className="mx-auto max-w-3xl px-4 pt-6" style={{ perspective: 1400 }}>
+          <main className="mx-auto max-w-5xl px-4 pt-6" style={{ perspective: 1400 }}>
             {cats.length === 0 ? (
               <div className="py-24 text-center">
                 <p className="font-display text-3xl">Menu coming soon</p>
@@ -378,7 +400,7 @@ export default function CustomerApp({ slug, table, card }: { slug: string; table
                   exit={lite ? { opacity: 0 } : { opacity: 0, rotateX: 10, y: -24, scale: 0.97 }}
                   transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
                   style={{ transformOrigin: "50% 0%" }}
-                  className="grid gap-6 sm:grid-cols-2"
+                  className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
                 >
                   {visible.map((it, i) => (
                     <DishCard key={it.id} item={it} lang={lang} currency={data.settings!.currency} T={T} lite={lite} index={i} onOpen={() => setDish(it)} />

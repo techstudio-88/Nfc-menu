@@ -29,7 +29,7 @@ export default function Team() {
             <Card key={m.userId} className="grid items-center gap-3 !p-4 md:grid-cols-[1.2fr_150px_150px_auto_auto]">
               <div className="min-w-0">
                 <p className="truncate font-medium text-white">{m.name}</p>
-                <p className="truncate text-xs text-neutral-400">{m.email}</p>
+                <p className="truncate text-xs text-neutral-400">@{m.username}</p>
               </div>
               {m.role === "owner" ? (
                 <Badge tone="amber">owner</Badge>
@@ -38,6 +38,7 @@ export default function Team() {
                   <option value="manager">Manager</option>
                   <option value="kitchen">Kitchen</option>
                   <option value="waiter">Waiter</option>
+                  <option value="cashier">Cashier / POS</option>
                 </Select>
               )}
               {m.role === "kitchen" ? (
@@ -85,9 +86,10 @@ export default function Team() {
 
 function AddStaff({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const toast = useToast();
-  const [f, setF] = useState({ name: "", email: "", password: "", role: "waiter" });
+  const [f, setF] = useState({ name: "", username: "", password: "", role: "waiter" });
   const [busy, setBusy] = useState(false);
   const go = async () => {
+    if (f.name.trim().length < 2 || f.username.length < 3 || f.password.length < 10) { toast("Enter a name, unique username and password of at least 10 characters.", "err"); return; }
     setBusy(true);
     try {
       await api("/api/owner/team", { body: f });
@@ -102,10 +104,10 @@ function AddStaff({ onClose, onDone }: { onClose: () => void; onDone: () => void
     <Modal open onClose={onClose} title="Add employee">
       <div className="space-y-4">
         <Field label="Full name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
-        <Field label="Email (their login)"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-        <Field label="Temporary password" hint="At least 8 characters"><Input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
+        <Field label="Unique username"><Input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} placeholder="e.g. rahul.kitchen" /></Field>
+        <Field label="Password" hint="At least 10 characters. Share securely with your staff member."><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
         <Field label="Role" hint="Kitchen → kitchen display · Waiter → floor panel · Manager → full dashboard">
-          <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option><option value="manager">Manager</option></Select>
+          <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option><option value="manager">Manager</option><option value="cashier">Cashier / POS</option></Select>
         </Field>
         <Button variant="primary" className="w-full" busy={busy} onClick={go}>Create employee</Button>
       </div>

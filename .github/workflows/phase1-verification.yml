@@ -1,0 +1,49 @@
+name: Phase 1 verification
+
+on:
+  push:
+    branches:
+      - phase-1-secure-b2b-foundation
+  pull_request:
+    branches:
+      - main
+      - phase-1-secure-b2b-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase1-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Install, lint, typecheck and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npx eslint proxy.ts src/types/database.ts src/lib/auth.ts src/lib/crud.ts src/lib/supabase src/app/api/auth/[action]/route.ts src/app/api/access-request/route.ts src/app/api/admin/route.ts src/app/api/assist/route.ts src/app/api/assets src/app/api/orders src/app/api/owner/settings/route.ts src/app/api/owner/analytics/route.ts src/app/api/owner/team/route.ts src/app/api/owner/recipes/route.ts src/app/api/pos/route.ts src/app/api/channels/route.ts src/app/api/integrations src/app/api/health/route.ts src/app/api/orders/[id]/summary/route.ts src/app/api/public/quote/route.ts src/app/api/public src/app/api/realtime/route.ts src/app/api/staff/route.ts src/app/login/page.tsx
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      - name: Install Chromium for browser regression
+        run: npx playwright install --with-deps chromium
+      - name: Run Supabase auth and API-boundary browser tests
+        run: npm run test:e2e
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://xzagpzpnwiqsqlzziiak.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Q51tzZiPdanjr_Y9OqOiSw_zN8QDMTB

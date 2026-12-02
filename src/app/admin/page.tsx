@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "@/lib/client";
 import { formatMoney } from "@/lib/pricing";
 import { Tabs, type Row } from "@/components/forms";
 import { Badge, Button, Card, Empty, ErrorState, Field, Input, Loading, Modal, PageHeader, Select, Stat, Textarea, Toggle, useAsync, useToast } from "@/components/ui";
 
-type Tab = "overview" | "access" | "restaurants" | "plans" | "payments" | "support" | "config";
+type Tab = "overview" | "create" | "access" | "restaurants" | "plans" | "payments" | "support" | "config";
 const get = (r: string) => api<any>(`/api/admin?r=${r}`);
 const post = (body: Row) => api("/api/admin", { body });
 
@@ -15,8 +15,9 @@ export default function Admin() {
   return (
     <div>
       <PageHeader title="Platform console" sub="Restaurants, subscriptions, revenue and support across TapMenu 3D." />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "overview", label: "Overview" }, { id: "access", label: "Access requests" }, { id: "restaurants", label: "Restaurants" }, { id: "plans", label: "Plans" }, { id: "payments", label: "Payments" }, { id: "support", label: "Support" }, { id: "config", label: "Configuration" }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "overview", label: "Overview" }, { id: "create", label: "Create restaurant" }, { id: "access", label: "Access requests" }, { id: "restaurants", label: "Restaurants" }, { id: "plans", label: "Plans" }, { id: "payments", label: "Payments" }, { id: "support", label: "Support" }, { id: "config", label: "Configuration" }]} />
       {tab === "overview" && <Overview />}
+      {tab === "create" && <CreateRestaurant />}
       {tab === "access" && <AccessRequests />}
       {tab === "restaurants" && <Restaurants />}
       {tab === "plans" && <Plans />}
@@ -25,6 +26,38 @@ export default function Admin() {
       {tab === "config" && <Config />}
     </div>
   );
+}
+
+
+function CreateRestaurant() {
+  const toast=useToast();
+  const plans=useAsync<any>(()=>get("plans"),[]);
+  const [form,setForm]=useState({restaurantName:"",slug:"",ownerName:"",username:"",password:"",planId:"",durationDays:"30"});
+  const [busy,setBusy]=useState(false);
+  const [created,setCreated]=useState<any>(null);
+  const update=(key:string,value:string)=>setForm(old=>({...old,[key]:value}));
+  const submit=async()=>{
+    setBusy(true);setCreated(null);
+    try{const result:any=await post({action:"createRestaurant",...form,durationDays:Number(form.durationDays)});setCreated({...result,initialPassword:form.password});toast("Restaurant workspace created");setForm({restaurantName:"",slug:"",ownerName:"",username:"",password:"",planId:form.planId,durationDays:"30"});}
+    catch(e){toast(e instanceof Error?e.message:"Could not create restaurant","err");}
+    finally{setBusy(false);}
+  };
+  return <div className="max-w-3xl space-y-5">
+    <Card className="space-y-4">
+      <div><h2 className="font-display text-2xl text-white">Create a restaurant workspace</h2><p className="mt-1 text-sm text-neutral-400">Create the owner login and activate a subscription. Credentials are shown once after creation.</p></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Restaurant name"><Input value={form.restaurantName} onChange={e=>{update("restaurantName",e.target.value);update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));}} placeholder="The Olive Kitchen"/></Field>
+        <Field label="Public menu slug"><Input value={form.slug} onChange={e=>update("slug",e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,""))} placeholder="the-olive-kitchen"/></Field>
+        <Field label="Owner full name"><Input value={form.ownerName} onChange={e=>update("ownerName",e.target.value)}/></Field>
+        <Field label="Owner username"><Input value={form.username} onChange={e=>update("username",e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,""))} placeholder="olive.owner"/></Field>
+        <Field label="Initial password"><Input type="password" value={form.password} onChange={e=>update("password",e.target.value)} placeholder="At least 10 characters"/></Field>
+        <Field label="Subscription plan"><Select value={form.planId} onChange={e=>update("planId",e.target.value)}><option value="">Select plan</option>{(plans.data?.rows??[]).filter((p:any)=>p.active).map((p:any)=><option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+        <Field label="Subscription duration (days)"><Input type="number" min="1" max="3650" value={form.durationDays} onChange={e=>update("durationDays",e.target.value)}/></Field>
+      </div>
+      <Button variant="primary" className="w-full sm:w-auto" busy={busy} disabled={!form.restaurantName||!form.ownerName||!form.username||!form.password||!form.planId} onClick={submit}>Create restaurant + owner login</Button>
+    </Card>
+    {created&&<Card className="space-y-3 border border-emerald-500/30"><h3 className="font-display text-xl text-white">Workspace created</h3><p className="text-sm text-neutral-300">Menu: /r/{created.restaurantSlug}</p><p className="text-sm text-neutral-300">Subscription ends: {new Date(created.subscriptionEndsAt).toLocaleString()}</p><div className="grid gap-2 sm:grid-cols-2"><Field label="Owner username"><Input readOnly value={created.ownerUsername}/></Field><Field label="Initial password"><Input readOnly value={created.initialPassword}/></Field></div><p className="text-xs text-neutral-500">Copy the username and the password you supplied before leaving this page.</p></Card>}
+  </div>;
 }
 
 function Spark({ data, label }: { data: number[]; label: string }) {
@@ -60,6 +93,7 @@ function Overview() {
 
 function Restaurants() {
   const toast = useToast();
+  const [durations,setDurations] = useState<Record<string,string>>({});
   const q = useAsync<any>(() => get("restaurants"), []);
   const pl = useAsync<any>(() => get("plans"), []);
   if (q.loading && !q.data) return <Loading />;
@@ -75,17 +109,18 @@ function Restaurants() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-[200px] flex-1">
               <p className="font-display text-2xl text-white">{r.name} <Badge tone={r.status === "active" ? "green" : "red"}>{r.status}</Badge></p>
-              <p className="text-xs text-neutral-500">/r/{r.slug} · {r.owner} · joined {new Date(r.createdAt).toLocaleDateString()}</p>
+              <p className="text-xs text-neutral-500">/r/{r.slug} · owner @{r.owner} · joined {new Date(r.createdAt).toLocaleDateString()}</p>
             </div>
             <div className="text-xs text-neutral-400">
               <p>{r.branches} branches · {r.tables} tables · {r.items} dishes · {r.employees} staff</p>
-              <p>{r.orders30} orders · {formatMoney(r.revenue30, "INR")} (30d)</p>
+              <p>{r.orders30} orders · {formatMoney(r.revenue30, "INR")} (30d)</p><p>Plan: <b className="text-amber-200">{r.planName ?? "No plan assigned"}</b> · {r.subStatus ?? "no subscription"}</p><p>Subscription ends: {r.periodEnd ? new Date(r.periodEnd).toLocaleDateString() : "Not set"} · <b className={r.daysRemaining !== null && r.daysRemaining <= 7 ? "text-amber-300" : "text-emerald-300"}>{r.daysRemaining === null ? "Days remaining unavailable" : r.daysRemaining === 0 ? "Expired" : `${r.daysRemaining} days left`}</b></p>
             </div>
-            <Select aria-label="Plan" className="!w-auto" value={r.planId ?? ""} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: e.target.value, status: r.subStatus ?? "active" }, "Plan updated")}>
+            <Input aria-label={`Subscription duration days for ${r.name}`} className="!w-24" type="number" min="1" max="3650" value={durations[r.id] ?? "30"} onChange={(e) => setDurations(old=>({...old,[r.id]:e.target.value}))} />
+            <Select aria-label="Plan" className="!w-auto" value={r.planId ?? ""} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: e.target.value, status: r.subStatus === "expired" ? "active" : r.subStatus ?? "active", durationDays: Number(durations[r.id] ?? "30") }, "Plan and subscription updated")}>
               {(pl.data?.rows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
-            <Select aria-label="Subscription status" className="!w-auto" value={r.subStatus ?? "active"} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: r.planId, status: e.target.value }, "Subscription updated")}>
-              {["trialing", "active", "past_due", "canceled"].map((s) => <option key={s}>{s}</option>)}
+            <Select aria-label="Subscription status" className="!w-auto" value={r.subStatus ?? "active"} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: r.planId, status: e.target.value, durationDays: e.target.value === "active" ? Number(durations[r.id] ?? "30") : undefined }, "Subscription updated")}>
+              {["trialing", "active", "past_due", "cancelled", "expired"].map((s) => <option key={s} disabled={s === "expired"}>{s}</option>)}
             </Select>
             <label className="flex items-center gap-2 text-xs text-neutral-300"><Toggle checked={r.status === "active"} onChange={(v) => run({ action: "setStatus", restaurantId: r.id, status: v ? "active" : "suspended" }, v ? "Restaurant activated" : "Restaurant suspended")} label={`${r.name} active`} /> {r.status === "active" ? "active" : "suspended"}</label>
           </div>
@@ -119,7 +154,7 @@ function Plans() {
           <div className="grid grid-cols-2 gap-3">
             <Field label="Code"><Input value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} /></Field>
             <Field label="Name"><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-            <Field label="Price (cents/month)"><Input type="number" value={edit.priceCents} onChange={(e) => setEdit({ ...edit, priceCents: Number(e.target.value) })} /></Field>
+            <Field label="Price (paise/month)"><Input type="number" value={edit.priceCents} onChange={(e) => setEdit({ ...edit, priceCents: Number(e.target.value) })} /></Field>
             <Field label="Max branches"><Input type="number" value={edit.maxBranches} onChange={(e) => setEdit({ ...edit, maxBranches: Number(e.target.value) })} /></Field>
             <Field label="Max tables"><Input type="number" value={edit.maxTables} onChange={(e) => setEdit({ ...edit, maxTables: Number(e.target.value) })} /></Field>
             <Field label="Max dishes"><Input type="number" value={edit.maxMenuItems} onChange={(e) => setEdit({ ...edit, maxMenuItems: Number(e.target.value) })} /></Field>
@@ -182,15 +217,13 @@ function Support() {
 function Config() {
   const toast = useToast();
   const q = useAsync<any>(() => get("config"), []);
-  const [v, setV] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (q.data) setV(Object.fromEntries(q.data.rows.map((r: any) => [r.key, String(r.value)])));
-  }, [q.data]);
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const v = { ...Object.fromEntries((q.data?.rows ?? []).map((r: any) => [r.key, String(r.value)])), ...overrides };
   if (q.loading && !q.data) return <Loading />;
   const keys = [["announcement", "Platform announcement", "Shown to restaurant owners"], ["trialDays", "Default trial length (days)", "Applied to new sign-ups"], ["supportEmail", "Support email", "Displayed to restaurants"]];
   return (
     <Card className="max-w-xl space-y-4">
-      {keys.map(([k, l, h]) => <Field key={k} label={l} hint={h}><Input value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>)}
+      {keys.map(([k, l, h]) => <Field key={k} label={l} hint={h}><Input value={v[k] ?? ""} onChange={(e) => setOverrides({ ...overrides, [k]: e.target.value })} /></Field>)}
       <Button variant="primary" onClick={async () => { for (const [k] of keys) await post({ action: "setConfig", key: k, value: v[k] ?? "" }); toast("Configuration saved"); q.reload(true); }}>Save configuration</Button>
       <p className="text-xs text-neutral-500">Server-side secrets (Stripe, AI keys, AUTH_SECRET) are environment variables and are never shown here.</p>
     </Card>
@@ -200,12 +233,11 @@ function Config() {
 function AccessRequests() {
   const toast = useToast();
   const q = useAsync<any>(() => get("accessRequests"), []);
-  const [passwords,setPasswords] = useState<Record<string,string>>({});
   const [slugs,setSlugs] = useState<Record<string,string>>({});
   const [notes,setNotes] = useState<Record<string,string>>({});
   if(q.loading&&!q.data)return <Loading/>;
   if(q.error||!q.data)return <ErrorState message={q.error??"Failed"} retry={q.reload}/>;
-  const run=async(id:string,status:"approved"|"rejected")=>{try{const r:any=await post({action:"reviewAccessRequest",id,status,temporaryPassword:passwords[id]??"",slug:slugs[id]??"",adminNote:notes[id]??""});toast(status==="approved"?`Workspace created: ${r.restaurantSlug}. Share the temporary password securely with the owner.`:"Request rejected");q.reload(true);}catch(e){toast(e instanceof Error?e.message:"Could not process request","err");}};
+  const run=async(id:string,status:"approved"|"rejected")=>{try{const r:any=await post({action:"reviewAccessRequest",id,status,slug:slugs[id]??"",adminNote:notes[id]??""});toast(status==="approved"?`Workspace created: ${r.restaurantSlug}. Owner invitation sent to ${r.email}.`:"Request rejected");q.reload(true);}catch(e){toast(e instanceof Error?e.message:"Could not process request","err");}};
   if(!q.data.rows.length)return <Empty icon="✉️" title="No workspace requests" text="New restaurant access requests will appear here." />;
-  return <div className="space-y-4">{q.data.rows.map((r:any)=><Card key={r.id} className="space-y-3"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-display text-xl text-white">{r.restaurantName}</p><p className="text-sm text-neutral-400">{r.name} · {r.email}</p><p className="text-xs text-neutral-500">{r.phone} {r.city&&"· "+r.city} · {new Date(r.createdAt).toLocaleString()}</p></div><Badge tone={r.status==="pending"?"amber":r.status==="approved"?"green":"red"}>{r.status}</Badge></div>{r.message&&<p className="text-sm text-neutral-300">{r.message}</p>}{r.status==="pending"&&<div className="grid gap-3 sm:grid-cols-2"><Field label="Restaurant URL slug"><Input value={slugs[r.id]??r.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")} onChange={e=>setSlugs({...slugs,[r.id]:e.target.value})}/></Field><Field label="Temporary password (10+ chars)"><Input type="password" value={passwords[r.id]??""} onChange={e=>setPasswords({...passwords,[r.id]:e.target.value})}/></Field><Field label="Admin note"><Input value={notes[r.id]??""} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></Field><div className="flex items-end gap-2"><Button variant="primary" disabled={(passwords[r.id]??"").length<10} onClick={()=>run(r.id,"approved")}>Approve & create workspace</Button><Button variant="danger" onClick={()=>run(r.id,"rejected")}>Reject</Button></div></div>}{r.status!=="pending"&&r.adminNote&&<p className="text-xs text-neutral-500">Admin note: {r.adminNote}</p>}</Card>)}</div>;
+  return <div className="space-y-4">{q.data.rows.map((r:any)=><Card key={r.id} className="space-y-3"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-display text-xl text-white">{r.restaurantName}</p><p className="text-sm text-neutral-400">{r.name} · {r.email}</p><p className="text-xs text-neutral-500">{r.phone} {r.city&&"· "+r.city} · {new Date(r.createdAt).toLocaleString()}</p></div><Badge tone={r.status==="pending"?"amber":r.status==="approved"?"green":"red"}>{r.status}</Badge></div>{r.message&&<p className="text-sm text-neutral-300">{r.message}</p>}{r.status==="pending"&&<div className="grid gap-3 sm:grid-cols-2"><Field label="Restaurant URL slug"><Input value={slugs[r.id]??r.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")} onChange={e=>setSlugs({...slugs,[r.id]:e.target.value})}/></Field><Field label="Owner credentials"><p className="rounded-lg border border-white/10 px-3 py-2 text-sm text-neutral-400">Create the restaurant from the Create restaurant tab and assign a username, password and plan.</p></Field><Field label="Admin note"><Input value={notes[r.id]??""} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></Field><div className="flex items-end gap-2"><Button variant="danger" onClick={()=>run(r.id,"rejected")}>Reject request</Button></div></div>}{r.status!=="pending"&&r.adminNote&&<p className="text-xs text-neutral-500">Admin note: {r.adminNote}</p>}</Card>)}</div>;
 }

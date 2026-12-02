@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { api, useRealtime, type RtEvent } from "@/lib/client";
 import { formatMoney } from "@/lib/pricing";
 import { AlertBar } from "@/components/OrderCard";
@@ -11,6 +12,11 @@ type A = { currency: string; days: number; today: { orders: number; revenue: num
 
 export default function Overview() {
   const toast = useToast();
+  const [motionLite, setMotionLite] = useState(false);
+  useEffect(() => {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    setMotionLite(window.matchMedia("(prefers-reduced-motion: reduce)").matches || (nav.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2);
+  }, []);
   const [days, setDays] = useState(7);
   const [feed, setFeed] = useState<RtEvent[]>([]);
   const a = useAsync<A>(() => api<A>(`/api/owner/analytics?days=${days}`), [days]);
@@ -48,7 +54,7 @@ export default function Overview() {
     : [];
 
   return (
-    <div>
+    <div data-motion-lite={motionLite ? "1" : "0"}>
       <PageHeader
         title="Overview"
         sub={`${s.data?.restaurant.name ?? ""} · today at a glance`}
@@ -66,12 +72,28 @@ export default function Overview() {
         }
       />
       <AlertBar rt={rt} />
+      {Number.isFinite(s.data?.subscription?.daysRemaining) && s.data.subscription.daysRemaining <= 7 && (
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3">
+          <div><p className="text-sm font-semibold text-amber-100">{s.data.subscription.daysRemaining === 0 ? "Subscription expiry notice" : `Your plan expires in ${s.data.subscription.daysRemaining} day${s.data.subscription.daysRemaining === 1 ? "" : "s"}`}</p><p className="mt-1 text-xs text-amber-100/70">Renew in time to keep your restaurant workspace running without interruption.</p></div>
+          <Link href="/dashboard/settings?tab=plan" className="rounded-full border border-amber-200/30 px-4 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/10">View plan & support →</Link>
+        </motion.section>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Stat label="Today’s orders" value={d.today.orders} accent />
-        <Stat label="Revenue today" value={formatMoney(d.today.revenue, cur)} sub={`${formatMoney(d.today.paid, cur)} collected`} />
-        <Stat label="Pending" value={d.today.pending} sub="in progress right now" />
-        <Stat label="Completed" value={d.today.completed} />
-        <Stat label="Avg. order value" value={formatMoney(d.today.avgOrder, cur)} />
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 0, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
+<Stat label="Today’s orders" value={d.today.orders} accent />
+        </motion.div>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 1, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
+<Stat label="Revenue today" value={formatMoney(d.today.revenue, cur)} sub={`${formatMoney(d.today.paid, cur)} collected`} />
+        </motion.div>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 2, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
+<Stat label="Pending" value={d.today.pending} sub="in progress right now" />
+        </motion.div>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 3, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
+<Stat label="Completed" value={d.today.completed} />
+        </motion.div>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 4, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
+<Stat label="Avg. order value" value={formatMoney(d.today.avgOrder, cur)} />
+        </motion.div>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">
@@ -95,9 +117,9 @@ export default function Overview() {
             <p className="py-16 text-center text-sm text-neutral-500">No sales in this period yet. Orders placed from your NFC menu will appear here instantly.</p>
           ) : (
             <div className="flex h-56 items-end gap-1.5" role="img" aria-label="Daily revenue bar chart">
-              {series.map((p) => (
+              {series.map((p, i) => (
                 <div key={p.key} className="group relative flex h-full flex-1 flex-col justify-end">
-                  <div className="rounded-t-md bg-gradient-to-t from-orange-600 to-amber-300 transition-all group-hover:brightness-125" style={{ height: `${Math.max(2, (p.revenue / max) * 100)}%` }} />
+                  <motion.div initial={motionLite ? { height: `${Math.max(2, (p.revenue / max) * 100)}%`, opacity: 1 } : { height: 0, opacity: .4 }} animate={{ height: `${Math.max(2, (p.revenue / max) * 100)}%`, opacity: 1 }} transition={motionLite ? { duration: 0 } : { duration: .72, delay: .035 * i, ease: [0.22, 1, 0.36, 1] }} className="rounded-t-md bg-gradient-to-t from-emerald-700 via-emerald-500 to-lime-300 transition-[filter] group-hover:brightness-125" />
                   <span className="pointer-events-none absolute -top-8 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-brand-night px-2 py-1 text-xs text-[#ffffff] group-hover:block">
                     {formatMoney(p.revenue, cur)} · {p.count}
                   </span>
@@ -114,7 +136,7 @@ export default function Overview() {
           ) : (
             <ol className="mt-4 space-y-3">
               {d.popular.map((p, i) => (
-                <li key={p.name}>
+                <li key={p.name} className="tm-dashboard-row" style={{ animationDelay: `${i * 70}ms` }}>
                   <div className="flex justify-between text-sm">
                     <span className="truncate text-neutral-200">
                       <span className="mr-2 text-neutral-500">{i + 1}</span>
@@ -152,8 +174,8 @@ export default function Overview() {
           <h2 className="font-display text-2xl text-white">Live activity</h2>
           {feed.length === 0 ? <p className="py-8 text-center text-sm text-neutral-500">New orders and requests appear here the moment they happen.</p> : (
             <ul className="mt-3 space-y-2">
-              {feed.map((e) => (
-                <li key={e.id} className="flex items-start gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm">
+              {feed.map((e, i) => (
+                <li key={e.id} className="tm-dashboard-row flex items-start gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm" style={{ animationDelay: `${i * 55}ms` }}>
                   <span>{e.type === "assist" ? "🛎" : e.type === "order_ready" ? "✨" : "🔔"}</span>
                   <span className="text-neutral-200">{e.title}<span className="block text-xs text-neutral-500">{e.body}</span></span>
                 </li>
