@@ -18,6 +18,11 @@ Deno.serve(async(req:Request)=>{
  const {data:owner}=await admin.from("restaurant_members").select("role,is_active")
   .eq("restaurant_id",restaurantId).eq("user_id",authData.user.id).maybeSingle();
  if(!owner?.is_active||owner.role!=="owner")return json({error:"Only the active restaurant owner may manage staff"},403);
+ const {data:restaurant}=await admin.from("restaurants").select("status,subscriptions(status,current_period_end)").eq("id",restaurantId).maybeSingle();
+ const subscription=Array.isArray(restaurant?.subscriptions)?restaurant.subscriptions[0]:restaurant?.subscriptions;
+ if(restaurant?.status!=="active"||!subscription||!["active","trialing"].includes(subscription.status)||!subscription.current_period_end||new Date(subscription.current_period_end).getTime()<=Date.now()){
+  return json({error:"This restaurant is suspended or its subscription has expired. Contact the TapMenu platform administrator."},403);
+ }
  const action=String(b.action??"");
  if(action==="list"){
   const {data:members,error}=await admin.from("restaurant_members").select("id,user_id,role,is_active,created_at")
