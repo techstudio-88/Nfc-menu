@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { api, useRealtime } from "@/lib/client";
 import type { OrderView } from "@/lib/order-types";
 import { AlertBar, OrderCard } from "@/components/OrderCard";
@@ -51,6 +52,20 @@ export default function OrdersPage() {
         }
       />
       <AlertBar rt={rt} />
+      <AnimatePresence>
+        {view === "active" && o.data?.orders.filter((x) => fresh.has(x.id)).map((x) => (
+          <motion.section key={x.id} initial={{ opacity: 0, y: -24, rotateX: -12, scale: .96 }} animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }} exit={{ opacity: 0, y: -16, scale: .96 }} transition={{ type: "spring", stiffness: 280, damping: 23 }} className="mb-3 overflow-hidden rounded-2xl border border-emerald-300/35 bg-[linear-gradient(120deg,rgba(16,185,129,.13),rgba(245,158,11,.07))] shadow-[0_16px_42px_-26px_rgba(16,185,129,.5)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-emerald-200/20 px-4 py-3">
+              <div className="flex items-center gap-2"><span className="animate-pulse rounded-full bg-emerald-300 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-emerald-950">New ticket</span><span className="font-display text-xl text-white">Order #{x.orderNo}</span><span className="rounded-lg bg-white/10 px-2 py-1 text-xs text-emerald-100">Table {x.tableCode}</span></div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/70">Just arrived</span>
+            </div>
+            <div className="grid gap-3 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div className="space-y-1">{x.items.slice(0,3).map((it) => <p key={it.id} className="text-xs text-white/80"><b className="mr-2 text-emerald-200">{it.quantity}×</b>{it.name}{it.variantName ? ` · ${it.variantName}` : ""}</p>)}{x.items.length > 3 && <p className="text-[10px] text-white/40">+ {x.items.length - 3} more items</p>}</div>
+              <div className="flex items-center justify-between gap-3 sm:justify-end"><p className="font-display text-xl text-amber-200">{formatMoney(x.total, x.currency)}</p><Button size="sm" variant="primary" onClick={() => document.getElementById(`order-${x.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>Open ticket ↓</Button></div>
+            </div>
+          </motion.section>
+        ))}
+      </AnimatePresence>
       {as.data && as.data.rows.length > 0 && (
         <Card className="mb-4 !border-amber-500/40 !bg-amber-500/5">
           <p className="mb-2 text-sm font-medium text-amber-200">🛎 Customer requests</p>
