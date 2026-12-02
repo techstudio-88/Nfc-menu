@@ -3,9 +3,10 @@
 begin;
 do $$
 declare
- u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid();
+ u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid(); u3 uuid:=gen_random_uuid();
+ u4 uuid:=gen_random_uuid(); u5 uuid:=gen_random_uuid(); u6 uuid:=gen_random_uuid();
  r1 uuid; r2 uuid; b1 uuid; t1 uuid; s1 uuid; c1 uuid; i1 uuid; trial_id uuid;
- result jsonb; again jsonb; tracking jsonb; status_result jsonb; assistance jsonb; ctx jsonb;
+ result jsonb; again jsonb; tracking jsonb; assistance jsonb; ctx jsonb; action_result jsonb;
  token text; n integer;
 begin
  select id into trial_id from public.subscription_plans where code='trial' and is_active;
@@ -13,12 +14,18 @@ begin
  insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
  values
  (u1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-owner-one@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Owner"}'::jsonb,now(),now()),
- (u2,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-owner-two@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Owner 2"}'::jsonb,now(),now());
+ (u2,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-owner-two@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Owner 2"}'::jsonb,now(),now()),
+ (u3,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-kitchen@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Kitchen"}'::jsonb,now(),now()),
+ (u4,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-waiter@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Waiter"}'::jsonb,now(),now()),
+ (u5,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-cashier@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Cashier"}'::jsonb,now(),now()),
+ (u6,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-disabled@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Disabled"}'::jsonb,now(),now());
  insert into public.restaurants(name,slug,status,primary_owner_user_id,plan_id)
  values('QA Restaurant One','qa-restaurant-one','active',u1,trial_id) returning id into r1;
  insert into public.restaurants(name,slug,status,primary_owner_user_id,plan_id)
  values('QA Restaurant Two','qa-restaurant-two','active',u2,trial_id) returning id into r2;
- insert into public.restaurant_members(restaurant_id,user_id,role) values(r1,u1,'owner'),(r2,u2,'owner');
+ insert into public.restaurant_members(restaurant_id,user_id,role)
+ values(r1,u1,'owner'),(r2,u2,'owner'),(r1,u3,'kitchen'),(r1,u4,'waiter'),(r1,u5,'cashier'),(r1,u6,'waiter');
+ update public.profiles set disabled_at=now() where id=u6;
  insert into public.subscriptions(restaurant_id,plan_id,status,current_period_end)
  values(r1,trial_id,'trialing',now()+interval '14 days'),(r2,trial_id,'trialing',now()+interval '14 days');
  insert into public.restaurant_settings(restaurant_id,currency,timezone,tax_rate_bps,service_charge_bps,fee_paise,payment_methods)
@@ -65,15 +72,55 @@ begin
   raise exception 'Disabled payment was accepted';
  exception when others then if sqlerrm='Disabled payment was accepted' then raise; end if; end;
  execute 'reset role';
- select used_count into n from public.coupons where restaurant_id=r1 and code='TEST10';
- if n<>1 then raise exception 'Coupon use count should be one, got %',n; end if;
- perform set_config('request.jwt.claim.sub',u1::text,true);
+
+ -- Cross-tenant owner cannot read or transition another restaurant's order.
+ perform set_config('request.jwt.claim.sub',u2::text,true);
  execute 'set local role authenticated';
+ select count(*) into n from public.restaurants where id=r1;
+ if n<>0 then raise exception 'Cross-tenant restaurant read leaked'; end if;
+ begin
+  perform public.staff_change_order_status((result->>'order_id')::uuid,'accepted','cross tenant');
+  raise exception 'Cross-tenant order transition was accepted';
+ exception when others then if sqlerrm='Cross-tenant order transition was accepted' then raise; end if; end;
+
+ -- Waiter cannot directly alter kitchen queue or elevate order priority.
+ perform set_config('request.jwt.claim.sub',u4::text,true);
+ update public.kitchen_order_items set status='ready' where order_id=(result->>'order_id')::uuid and station_id=s1;
+ get diagnostics n=row_count;
+ if n<>0 then raise exception 'Waiter was able to update kitchen queue directly'; end if;
+ begin
+  perform public.staff_set_order_priority((result->>'order_id')::uuid,true);
+  raise exception 'Waiter was able to set order priority';
+ exception when others then if sqlerrm='Waiter was able to set order priority' then raise; end if; end;
+
+ -- Kitchen role can operate its station and set order priority.
+ perform set_config('request.jwt.claim.sub',u3::text,true);
+ update public.kitchen_order_items set status='preparing' where order_id=(result->>'order_id')::uuid and station_id=s1;
+ get diagnostics n=row_count;
+ if n=0 then raise exception 'Kitchen role could not update its own queue'; end if;
+ action_result:=public.staff_set_order_priority((result->>'order_id')::uuid,true);
+ if not coalesce((action_result->>'ok')::boolean,false) then raise exception 'Kitchen priority action failed'; end if;
+
+ -- Cashier can mark a payment paid; waiter cannot.
+ perform set_config('request.jwt.claim.sub',u4::text,true);
+ begin
+  perform public.staff_mark_order_paid((result->>'order_id')::uuid);
+  raise exception 'Waiter was able to mark payment paid';
+ exception when others then if sqlerrm='Waiter was able to mark payment paid' then raise; end if; end;
+ perform set_config('request.jwt.claim.sub',u5::text,true);
+ action_result:=public.staff_mark_order_paid((result->>'order_id')::uuid);
+ if not coalesce((action_result->>'ok')::boolean,false) then raise exception 'Cashier payment action failed'; end if;
+
+ -- Disabled users lose RLS membership access even if an old membership remains.
+ perform set_config('request.jwt.claim.sub',u6::text,true);
+ select count(*) into n from public.restaurants where id=r1;
+ if n<>0 then raise exception 'Disabled user retained tenant access'; end if;
+
+ -- Active owner still resolves tenant context.
+ perform set_config('request.jwt.claim.sub',u1::text,true);
  ctx:=public.get_my_tapmenu_context();
  if ctx->>'user_id'<>u1::text then raise exception 'Tenant context failed: %',ctx; end if;
- select count(*) into n from public.restaurants where id=r2;
- if n<>0 then raise exception 'Cross-tenant restaurant read leaked'; end if;
- status_result:=public.staff_change_order_status((result->>'order_id')::uuid,'accepted','QA status transition');
- if not coalesce((status_result->>'ok')::boolean,false) then raise exception 'Staff status RPC failed: %',status_result; end if;
+ select used_count into n from public.coupons where restaurant_id=r1 and code='TEST10';
+ if n<>1 then raise exception 'Coupon use count should be one, got %',n; end if;
 end $$;
 rollback;
