@@ -8,14 +8,17 @@ export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const tokenHash = params.get("token_hash") ?? "";
   const type = params.get("type") as EmailOtpType | null;
+  const code = params.get("code") ?? "";
   const next = params.get("next") === "/set-password" ? "/set-password" : "/login";
 
-  if (!tokenHash || !type || !TYPES.includes(type)) {
+  if (!code && (!tokenHash || !type || !TYPES.includes(type))) {
     return NextResponse.redirect(new URL("/login?authError=invalid-link", req.url));
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+  const { error } = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type! });
   if (error) {
     return NextResponse.redirect(new URL("/login?authError=expired-link", req.url));
   }
