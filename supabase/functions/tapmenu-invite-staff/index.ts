@@ -93,7 +93,7 @@ Deno.serve(async(req:Request)=>{
   if(countError)return json({error:"Could not verify staff plan limit"},500);
   if(maxEmployees>0&&(employeeCount??0)>=maxEmployees)return json({error:`Your current plan allows up to ${maxEmployees} staff members. Upgrade the plan to add more.`},402);
   const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name,username}});
-  if(createError||!created.user)return json({error:createError?.message??"Could not create staff account"},400);
+  if(createError||!created.user)return json({error:createError?.message?.toLowerCase().includes("already")?"That username is already taken.":createError?.message??"Could not create staff account"},400);
   const userId=created.user.id;
   const {error:registryError}=await admin.schema("tapmenu_private").from("login_usernames").insert({username,user_id:userId,restaurant_id:restaurantId,account_type:"staff"});
   if(registryError){await admin.auth.admin.deleteUser(userId);return json({error:registryError.code==="23505"?"That username is already taken.":registryError.message},409);}
