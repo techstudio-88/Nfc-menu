@@ -15,7 +15,7 @@ export const POST=handle(async(req)=>{
  if(channel)tableCode="";
  const supabase=await createClient();
  const {data:settings}=await supabase.from("restaurant_settings").select("payment_methods").eq("restaurant_id",t.restaurantId).maybeSingle();
- const methods=settings?.payment_methods??{cash:true,upi:true,card:false};
+ const methods=(settings?.payment_methods??{cash:true,upi:true,card:false}) as {cash?:boolean;upi?:boolean;card?:boolean};
  const allowed=[...(methods.cash?["cash"]:[]),...(methods.upi?["upi"]:[]),...(methods.card?["card"]:[])];
  const paymentMethod=b.paymentMethod&&allowed.includes(b.paymentMethod)?b.paymentMethod:allowed[0]??"cash";
  const items=b.items.map(item=>{
