@@ -97,11 +97,11 @@ export const PATCH = handle(async (req) => {
     settings.payment_methods=methods;
   }
   if(Object.keys(restaurant).length){
-    const {error}=await supabase.from("restaurants").update(restaurant).eq("id",t.restaurantId);
+    const {error}=await supabase.from("restaurants").update(restaurant as never).eq("id",t.restaurantId);
     if(error)throw new HttpError(400,error.message);
   }
   if(Object.keys(settings).length){
-    const {error}=await supabase.from("restaurant_settings").upsert({restaurant_id:t.restaurantId,...settings},{onConflict:"restaurant_id"});
+    const {error}=await supabase.from("restaurant_settings").upsert({restaurant_id:t.restaurantId,...settings} as never,{onConflict:"restaurant_id"});
     if(error)throw new HttpError(400,error.message);
   }
   return {ok:true};
@@ -114,7 +114,7 @@ export const POST = handle(async(req)=>{
     const supabase=await createClient();
     const {data,error}=await supabase.rpc("seed_starter_menu",{p_restaurant_id:t.restaurantId});
     if(error)throw new HttpError(400,error.message);
-    return data??{ok:true};
+    return (data??{ok:true}) as unknown as Record<string,unknown>;
   }
   throw new HttpError(400,"Unknown action.");
 });
