@@ -37,7 +37,7 @@ export const POST=handle(async(req)=>{
  const clientKey=`sim-${code.toLowerCase()}-${randomBytes(6).toString("hex")}`;
  const {data:placed,error:placeError}=await supabase.rpc("place_guest_order",{
   p_slug:t.restaurant.slug,p_client_key:clientKey,p_items:items,p_payment_method:method,
-  p_table_code:code,p_language:"en",p_notes:`${channel.name} #${ext} · ${FIRST[Math.floor(Math.random()*FIRST.length)]} (simulated)`,
+  p_table_code:code,p_language:"en",p_coupon_code:null,p_notes:`${channel.name} #${ext} · ${FIRST[Math.floor(Math.random()*FIRST.length)]} (simulated)`,
  });
  if(placeError)throw new HttpError(422,placeError.message);
  const order=placed as {order_id:string;order_no:number};
