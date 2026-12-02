@@ -20,7 +20,7 @@ export const GET=handle(async()=>{
 export const POST=handle(async(req)=>{
   const t=await requireTenant(["owner"],{write:true});
   const b=await body<Record<string,string>>(req);
-  return staffAction("create",t.restaurantId,{name:b.name??"",email:b.email??"",password:b.password??"",role:b.role??"waiter"});
+  return staffAction("create",t.restaurantId,{name:b.name??"",username:b.username??"",password:b.password??"",role:b.role??"waiter"});
 });
 
 export const PATCH=handle(async(req)=>{
