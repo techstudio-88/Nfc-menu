@@ -1,123 +1,120 @@
-import { and, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { branches, employees, foodAssets, menuItems, restaurantSettings, restaurants, subscriptions, tables } from "@/db/schema";
 import { body, handle, HttpError, isUuid } from "@/lib/api";
 import { OWNER_ROLES, requireTenant } from "@/lib/auth";
 import { getLimits } from "@/lib/crud";
-import { getSettings } from "@/lib/orders";
-import { loadStarterMenu } from "@/lib/seed";
+import { createClient } from "@/lib/supabase/server";
 import { onlineProviderReady } from "@/lib/payments";
 import { configuredProvider } from "@/lib/ai";
 
+export const dynamic = "force-dynamic";
+const COLOR = /^#[0-9a-fA-F]{6}$/;
+
 export const GET = handle(async () => {
   const t = await requireTenant(OWNER_ROLES);
-  const [restaurant] = await db.select().from(restaurants).where(eq(restaurants.id, t.restaurantId)).limit(1);
-  const settings = await getSettings(t.restaurantId);
-  const plan = await getLimits(t.restaurantId);
-  const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.restaurantId, t.restaurantId)).limit(1);
-  const count = async (tbl: typeof branches | typeof tables | typeof menuItems | typeof employees) => {
-    const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(tbl).where(eq(tbl.restaurantId, t.restaurantId));
-    return r.n;
-  };
+  const supabase = await createClient();
+  const [restaurantResult, settingsResult, subResult, plan] = await Promise.all([
+    supabase.from("restaurants").select("*").eq("id", t.restaurantId).single(),
+    supabase.from("restaurant_settings").select("*").eq("restaurant_id", t.restaurantId).maybeSingle(),
+    supabase.from("subscriptions").select("*,subscription_plans(*)").eq("restaurant_id", t.restaurantId).maybeSingle(),
+    getLimits(t.restaurantId),
+  ]);
+  if (restaurantResult.error) throw new HttpError(500, "Could not load restaurant settings.");
+  const [branches, tables, items, employees] = await Promise.all([
+    supabase.from("branches").select("id",{count:"exact",head:true}).eq("restaurant_id",t.restaurantId),
+    supabase.from("tables").select("id",{count:"exact",head:true}).eq("restaurant_id",t.restaurantId),
+    supabase.from("menu_items").select("id",{count:"exact",head:true}).eq("restaurant_id",t.restaurantId),
+    supabase.from("employees").select("id",{count:"exact",head:true}).eq("restaurant_id",t.restaurantId),
+  ]);
+  const r = restaurantResult.data;
+  const s = settingsResult.data;
+  const settings = s ? {
+    restaurantId:s.restaurant_id,currency:s.currency,timezone:s.timezone,taxRateBps:s.tax_rate_bps,
+    taxLabel:s.tax_label,serviceChargeBps:s.service_charge_bps,feeCents:s.fee_paise,feeLabel:s.fee_label,
+    autoDiscountBps:s.auto_discount_bps,paymentMethods:s.payment_methods,onlineProvider:s.online_provider,
+    orderingEnabled:s.ordering_enabled,soundEnabled:s.sound_enabled,newOrderSound:s.new_order_sound,autoAccept:s.auto_accept,
+  } : null;
+  const subscription = subResult.data ? {
+    id:subResult.data.id,restaurantId:subResult.data.restaurant_id,planId:subResult.data.plan_id,
+    status:subResult.data.status,currentPeriodEnd:subResult.data.current_period_end,
+  } : null;
   return {
-    restaurant,
-    settings,
-    plan,
-    subscription: sub ?? null,
-    usage: { branches: await count(branches), tables: await count(tables), items: await count(menuItems), employees: await count(employees) },
-    role: t.role,
-    integrations: { stripe: onlineProviderReady(), ai: configuredProvider() },
+    restaurant: {
+      id:r.id,name:r.name,slug:r.slug,tagline:r.tagline,status:r.status,
+      logoAssetId:r.logo_asset_id,coverAssetId:r.cover_asset_id,primaryColor:r.primary_color,
+      accentColor:r.accent_color,theme:r.theme,defaultLanguage:r.default_language,languages:r.languages,
+    },
+    settings,plan,subscription,role:t.role,
+    usage:{branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0},
+    integrations:{stripe:onlineProviderReady(),ai:configuredProvider()},
   };
 });
 
-const COLOR = /^#[0-9a-fA-F]{6}$/;
-
 export const PATCH = handle(async (req) => {
-  const t = await requireTenant(OWNER_ROLES, { write: true });
-  const b = await body<Record<string, unknown>>(req);
-  const r: Record<string, unknown> = {};
-  const s: Record<string, unknown> = {};
-  const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
-  if ("name" in b) {
-    r.name = str(b.name, 80);
-    if (!r.name) throw new HttpError(400, "Name is required.");
+  const t = await requireTenant(OWNER_ROLES,{write:true});
+  const b = await body<Record<string,unknown>>(req);
+  const supabase = await createClient();
+  const restaurant:Record<string,unknown>={};
+  const settings:Record<string,unknown>={};
+  const str=(v:unknown,max:number)=>String(v??"").trim().slice(0,max);
+
+  if("name" in b){restaurant.name=str(b.name,160);if(!restaurant.name)throw new HttpError(400,"Name is required.");}
+  if("tagline" in b)restaurant.tagline=str(b.tagline,120);
+  if("primaryColor" in b){if(!COLOR.test(String(b.primaryColor)))throw new HttpError(400,"Invalid colour.");restaurant.primary_color=b.primaryColor;}
+  if("accentColor" in b){if(!COLOR.test(String(b.accentColor)))throw new HttpError(400,"Invalid colour.");restaurant.accent_color=b.accentColor;}
+  if("theme" in b){if(!["noir","ember","ivory"].includes(String(b.theme)))throw new HttpError(400,"Invalid theme.");restaurant.theme=b.theme;}
+  if("languages" in b&&Array.isArray(b.languages)){
+    const languages=(b.languages as unknown[]).map(String).filter(x=>["en","es","fr","hi","ar","de"].includes(x));
+    if(!languages.length)throw new HttpError(400,"Select at least one language.");
+    restaurant.languages=languages;
+    restaurant.default_language=languages.includes(String(b.defaultLanguage))?b.defaultLanguage:languages[0];
   }
-  if ("tagline" in b) r.tagline = str(b.tagline, 120);
-  if ("primaryColor" in b) {
-    if (!COLOR.test(String(b.primaryColor))) throw new HttpError(400, "Invalid colour.");
-    r.primaryColor = b.primaryColor;
-  }
-  if ("accentColor" in b) {
-    if (!COLOR.test(String(b.accentColor))) throw new HttpError(400, "Invalid colour.");
-    r.accentColor = b.accentColor;
-  }
-  if ("theme" in b) {
-    if (!["noir", "ember", "ivory"].includes(String(b.theme))) throw new HttpError(400, "Invalid theme.");
-    r.theme = b.theme;
-  }
-  if ("languages" in b && Array.isArray(b.languages)) {
-    const l = (b.languages as unknown[]).map(String).filter((x) => ["en", "es", "fr", "hi", "ar", "de"].includes(x));
-    if (!l.length) throw new HttpError(400, "Select at least one language.");
-    r.languages = l;
-    if ("defaultLanguage" in b && l.includes(String(b.defaultLanguage))) r.defaultLanguage = b.defaultLanguage;
-    else r.defaultLanguage = l[0];
-  }
-  for (const k of ["logoAssetId", "coverAssetId"] as const) {
-    if (k in b) {
-      if (b[k] === null) r[k] = null;
-      else {
-        if (!isUuid(b[k])) throw new HttpError(400, "Invalid asset.");
-        const [a] = await db.select({ id: foodAssets.id }).from(foodAssets).where(and(eq(foodAssets.id, String(b[k])), eq(foodAssets.restaurantId, t.restaurantId))).limit(1);
-        if (!a) throw new HttpError(400, "Asset not found.");
-        r[k] = b[k];
+  for(const [input,column] of [["logoAssetId","logo_asset_id"],["coverAssetId","cover_asset_id"]] as const){
+    if(input in b){
+      if(b[input]===null)restaurant[column]=null;
+      else{
+        if(!isUuid(b[input]))throw new HttpError(400,"Invalid asset.");
+        const {data}=await supabase.from("food_assets").select("id").eq("id",String(b[input])).eq("restaurant_id",t.restaurantId).maybeSingle();
+        if(!data)throw new HttpError(400,"Asset not found.");
+        restaurant[column]=b[input];
       }
     }
   }
-  const intIn = (k: string, min: number, max: number) => {
-    if (k in b) {
-      const n = Math.round(Number(b[k]));
-      if (!Number.isFinite(n) || n < min || n > max) throw new HttpError(400, `${k} is out of range.`);
-      s[k] = n;
-    }
+  const intIn=(key:string,column:string,min:number,max:number)=>{
+    if(key in b){const n=Math.round(Number(b[key]));if(!Number.isFinite(n)||n<min||n>max)throw new HttpError(400,`${key} is out of range.`);settings[column]=n;}
   };
-  intIn("taxRateBps", 0, 10000);
-  intIn("serviceChargeBps", 0, 10000);
-  intIn("feeCents", 0, 100000);
-  intIn("autoDiscountBps", 0, 9000);
-  for (const k of ["taxLabel", "feeLabel", "currency", "timezone", "newOrderSound", "onlineProvider"] as const) if (k in b) s[k] = str(b[k], 40);
-  if ("currency" in s) {
-    s.currency = String(s.currency).toUpperCase();
-    try {
-      new Intl.NumberFormat("en", { style: "currency", currency: String(s.currency) });
-    } catch {
-      throw new HttpError(400, "Unknown currency code.");
-    }
+  intIn("taxRateBps","tax_rate_bps",0,10000);
+  intIn("serviceChargeBps","service_charge_bps",0,10000);
+  intIn("feeCents","fee_paise",0,100000);
+  intIn("autoDiscountBps","auto_discount_bps",0,9000);
+  for(const [key,column] of [["taxLabel","tax_label"],["feeLabel","fee_label"],["currency","currency"],["timezone","timezone"],["newOrderSound","new_order_sound"],["onlineProvider","online_provider"]] as const)if(key in b)settings[column]=str(b[key],40);
+  if("currency" in settings){settings.currency=String(settings.currency).toUpperCase();try{new Intl.NumberFormat("en",{style:"currency",currency:String(settings.currency)});}catch{throw new HttpError(400,"Unknown currency code.");}}
+  if("timezone" in settings){try{new Intl.DateTimeFormat("en",{timeZone:String(settings.timezone)});}catch{throw new HttpError(400,"Unknown timezone.");}}
+  if("new_order_sound" in settings&&!["chime","bell","pulse","none"].includes(String(settings.new_order_sound)))throw new HttpError(400,"Unknown sound.");
+  for(const [key,column] of [["orderingEnabled","ordering_enabled"],["soundEnabled","sound_enabled"],["autoAccept","auto_accept"]] as const)if(key in b)settings[column]=Boolean(b[key]);
+  if("paymentMethods" in b&&b.paymentMethods&&typeof b.paymentMethods==="object"){
+    const p=b.paymentMethods as Record<string,unknown>;
+    const methods={cash:!!p.cash,upi:!!(p.upi??p.online),card:!!(p.card??p.card_at_table)};
+    if(!methods.cash&&!methods.upi&&!methods.card)throw new HttpError(400,"Enable at least one payment method.");
+    settings.payment_methods=methods;
   }
-  if ("timezone" in s) {
-    try {
-      new Intl.DateTimeFormat("en", { timeZone: String(s.timezone) });
-    } catch {
-      throw new HttpError(400, "Unknown timezone.");
-    }
+  if(Object.keys(restaurant).length){
+    const {error}=await supabase.from("restaurants").update(restaurant).eq("id",t.restaurantId);
+    if(error)throw new HttpError(400,error.message);
   }
-  if ("newOrderSound" in s && !["chime", "bell", "pulse", "none"].includes(String(s.newOrderSound))) throw new HttpError(400, "Unknown sound.");
-  for (const k of ["orderingEnabled", "soundEnabled", "autoAccept"] as const) if (k in b) s[k] = Boolean(b[k]);
-  if ("paymentMethods" in b && b.paymentMethods && typeof b.paymentMethods === "object") {
-    const p = b.paymentMethods as Record<string, unknown>;
-    s.paymentMethods = { cash: !!p.cash, card_at_table: !!p.card_at_table, online: !!p.online };
-    if (!p.cash && !p.card_at_table && !p.online) throw new HttpError(400, "Enable at least one payment method.");
+  if(Object.keys(settings).length){
+    const {error}=await supabase.from("restaurant_settings").upsert({restaurant_id:t.restaurantId,...settings},{onConflict:"restaurant_id"});
+    if(error)throw new HttpError(400,error.message);
   }
-  if (Object.keys(r).length) await db.update(restaurants).set(r).where(eq(restaurants.id, t.restaurantId));
-  if (Object.keys(s).length) await db.update(restaurantSettings).set({ ...s, updatedAt: new Date() }).where(eq(restaurantSettings.restaurantId, t.restaurantId));
-  return { ok: true };
+  return {ok:true};
 });
 
-export const POST = handle(async (req) => {
-  const t = await requireTenant(OWNER_ROLES, { write: true });
-  const b = await body<{ action?: string }>(req);
-  if (b.action === "starter-menu") {
-    await loadStarterMenu(t.restaurantId);
-    return { ok: true };
+export const POST = handle(async(req)=>{
+  const t=await requireTenant(OWNER_ROLES,{write:true});
+  const b=await body<{action?:string}>(req);
+  if(b.action==="starter-menu"){
+    const supabase=await createClient();
+    const {data,error}=await supabase.rpc("seed_starter_menu",{p_restaurant_id:t.restaurantId});
+    if(error)throw new HttpError(400,error.message);
+    return data??{ok:true};
   }
-  throw new HttpError(400, "Unknown action.");
+  throw new HttpError(400,"Unknown action.");
 });
