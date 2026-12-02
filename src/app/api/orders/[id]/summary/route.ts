@@ -44,7 +44,7 @@ export const POST=handle(async(_req,ctx)=>{
   history:(historyResult.data??[]).map(h=>({toStatus:h.to_status,actorName:h.actor_name,note:h.note,createdAt:h.created_at})),
  } as unknown as OrderView;
  const result=await summarizeOrder(view);
- const {error:updateError}=await supabase.from("orders").update({ai_summary:result.summary}).eq("id",id).eq("restaurant_id",t.restaurantId);
+ const {error:updateError}=await supabase.rpc("staff_save_order_summary",{p_order_id:id,p_summary:result.summary});
  if(updateError)throw new HttpError(400,"Could not save the order summary.");
  return result;
 });
