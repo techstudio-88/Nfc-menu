@@ -28,7 +28,21 @@ Deno.serve(async(req:Request)=>{
    }
    if(status!=="approved")return json({error:"Choose approve or reject"},400);
    const ownerEmail=String(request.email).trim().toLowerCase();
-   const {data:invite,error:inviteError}=await admin.auth.admin.inviteUserByEmail(ownerEmail,{data:{display_name:request.name}});
+   const inviteOptions:{data:Record<string,string>;redirectTo?:string}={data:{display_name:request.name}};
+   const redirectTo=String(b.redirectTo??"");
+   if(redirectTo){
+    let target:URL;
+    try{target=new URL(redirectTo);}catch{return json({error:"Invalid owner invitation redirect"},400);}
+    const trustedHost=target.hostname==="nfc-menu-studiofreelance88-7527.vercel.app"
+      ||target.hostname.endsWith("-studiofreelance88-7527.vercel.app")
+      ||target.hostname==="localhost";
+    if((target.protocol!=="https:"&&target.hostname!=="localhost")||!trustedHost
+      ||target.pathname!=="/auth/confirm"||target.searchParams.get("next")!=="/set-password"){
+     return json({error:"Owner invitation redirect is not allowed"},400);
+    }
+    inviteOptions.redirectTo=target.toString();
+   }
+   const {data:invite,error:inviteError}=await admin.auth.admin.inviteUserByEmail(ownerEmail,inviteOptions);
    if(inviteError||!invite.user)return json({error:inviteError?.message??"Could not invite owner"},400);
    const ownerId=invite.user.id;
    const name=String(request.restaurant_name).trim().slice(0,160);
