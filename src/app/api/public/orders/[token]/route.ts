@@ -46,7 +46,7 @@ export const POST = handle(async (req, ctx) => {
       p_public_token: token, p_rating: rating, p_comment: String(b.comment ?? "").slice(0, 500),
     });
     if (error) throw new HttpError(error.message.includes("already") ? 409 : 400, error.message);
-    return data ?? { ok: true };
+    return (data ?? { ok: true }) as unknown as Record<string,unknown>;
   }
   if (b.action === "checkout" || b.action === "confirm") {
     throw new HttpError(422, "Online gateway checkout is not enabled for this greenfield backend yet.");
