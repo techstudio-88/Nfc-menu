@@ -197,6 +197,8 @@ function PlanSupport({ data }: { data: any }) {
   const sup = useAsync<Row[]>(() => crud.list("support"), []);
   const [f, setF] = useState({ subject: "", message: "" });
   const p = data.plan;
+  const daysLeft: number | null = Number.isFinite(data.subscription?.daysRemaining) ? data.subscription.daysRemaining : null;
+  const endsAt = data.subscription?.currentPeriodEnd ? new Date(data.subscription.currentPeriodEnd) : null;
   const bar = (n: number, max: number) => <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-amber-400" style={{ width: `${Math.min(100, (n / Math.max(1, max)) * 100)}%` }} /></div>;
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -204,6 +206,14 @@ function PlanSupport({ data }: { data: any }) {
         <h2 className="font-display text-2xl text-white">Subscription</h2>
         {p ? (
           <>
+            <div className={`mb-4 rounded-2xl border p-4 ${daysLeft !== null && daysLeft <= 7 ? "border-amber-400/40 bg-amber-500/10" : "border-emerald-400/20 bg-emerald-500/5"}`}>
+              <p className="text-xs font-semibold uppercase tracking-[.16em] text-neutral-400">Your current plan</p>
+              <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+                <div><p className="font-display text-2xl text-white">{p.name}</p><p className="mt-1 text-xs text-neutral-400">{endsAt ? `Renews / expires ${endsAt.toLocaleDateString()}` : "Subscription end date not available"}</p></div>
+                <div className="text-right"><p className={`font-display text-3xl ${daysLeft !== null && daysLeft <= 7 ? "text-amber-300" : "text-emerald-300"}`}>{daysLeft === null ? "—" : daysLeft}</p><p className="text-[10px] uppercase tracking-wider text-neutral-400">days remaining</p></div>
+              </div>
+              {daysLeft !== null && daysLeft <= 7 && <p role="status" className="mt-3 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-5 text-amber-100">{daysLeft === 0 ? "Your subscription has reached its end date. Contact platform support to renew access." : `Reminder: your plan expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Please contact support to renew and avoid interruption.`}</p>}
+            </div>
             <p className="mt-2 text-neutral-300">{p.name} · {formatMoney(p.priceCents, "INR")}/{p.interval} <Badge tone={data.subscription?.status === "active" ? "green" : "amber"}>{data.subscription?.status}</Badge></p>
             {data.subscription?.currentPeriodEnd && <p className="text-xs text-neutral-500">Current period ends {new Date(data.subscription.currentPeriodEnd).toLocaleDateString()}</p>}
             <div className="mt-4 space-y-3 text-sm">
