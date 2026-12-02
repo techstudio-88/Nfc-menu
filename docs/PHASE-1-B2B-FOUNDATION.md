@@ -6,7 +6,7 @@ TapMenu is being built with a new Supabase backend from scratch. No legacy datab
 
 ## Database and security foundation
 
-The applied migrations create the platform/tenant/subscription model and the complete restaurant operational schema: branches, tables, NFC cards, kitchen stations, menu categories/items/variants/customizations, media, orders and item snapshots, kitchen queue, status history, employees/assignments, notifications, assistance, payment records, coupons, feedback, support, access requests, inventory and recipes.
+The 42 applied migrations create the platform/tenant/subscription model and the complete restaurant operational schema: branches, tables, NFC cards, kitchen stations, menu categories/items/variants/customizations, media, orders and item snapshots, kitchen queue, status history, employees/assignments, notifications, assistance, payment records, coupons, feedback, support, access requests, inventory and recipes.
 
 - Every public table has RLS enabled; tenant reads/writes are scoped to authenticated membership and role. Membership helpers reject disabled profiles and suspended restaurants. Column-level grants prevent owners from changing plan/status/owner identity, profile disablement, membership provisioning or employee identity; kitchen writes are RPC-only and staff may directly change only their own duty flag.
 - Plan quota triggers enforce branch, table, menu-item and employee limits.
@@ -35,8 +35,8 @@ Bucket `tapmenu-assets` is private, with a 25 MiB maximum object size. Tenant-fo
 - Live SQL audit: zero public tables without RLS; zero SECURITY DEFINER functions without fixed search paths; private asset bucket confirmed.
 - `supabase/tests/phase1_b2b_security.sql` passed.
 - `supabase/tests/phase1_operational_e2e.sql` passed and rolled back all test fixtures. It covers cross-tenant and disabled-user isolation, trial quota, guest order/coupon totals, idempotent order and assistance retries, invalid table/payment rejection, kitchen/waiter/cashier permissions and column-grant restrictions.
-- GitHub Actions lint, TypeScript and production build passed on the latest completed Phase 1 run.
-- Latest READY Vercel Preview is on an earlier commit; a Preview build of the latest storage-hardening commit still needs verification.
+- Latest branch CI is running; lint and TypeScript passed, with production build and Playwright steps pending.
+- READY Vercel Preview: `https://nfc-menu-git-phase-1-secure-b2b-f-4ef57d-studiofreelance88-7527.vercel.app` at commit `b38cfa4`; latest branch head contains migration/test/docs updates only. Vercel's daily deployment quota currently blocks a new preview build.
 - Browser QA remains blocked by Vercel SSO until an authorized test session is available.
 
 ## Remaining Phase 1 gates
