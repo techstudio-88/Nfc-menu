@@ -35,13 +35,13 @@ TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak`
 - `supabase/tests/phase1_subscription_expiry.sql` passed; expired subscriptions remove tenant context and unpublish the public menu.
 - Live catalog audit: zero public foreign keys remain without a covering index.
 - Public RLS audit: zero unprotected public tables.
-- Vercel's deployment quota blocked a new Preview for the newest branch head; Production was not modified. The existing Ready Preview is older and is not considered validation of the current code.
+- Latest CI run #382 on `1562b165afa6bf01606012bd5b27f1a7f4c99e62` passed lint, TypeScript, production build and all 7 Playwright tests. The Ready Preview is on `e5a3705d564b01bd6251ff4b8d288dc54e537cba`, 10 commits behind. Vercel's 100 deployments/day quota blocked a fresh Preview; Production was not modified.
 - Authenticated browser QA must be repeated against a new Preview using an authorized browser session.
 
 ## Known external release gates
 - Enable Supabase leaked-password protection.
 - Configure a payment provider and signed webhook before enabling online gateway checkout. Cash and manual UPI remain available.
-- Deploy the latest branch to Preview and run real-account browser regression before merging/promoting.
+- Deploy the latest branch to Preview after the Vercel daily deployment quota resets and run real-account browser regression before merging/promoting.
 - The original 100-feature source PDF is not currently accessible in the Library/repository; do not infer or invent the missing feature checklist.
 
 
