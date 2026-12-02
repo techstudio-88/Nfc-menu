@@ -76,16 +76,16 @@ export default function Overview() {
         <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 0, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
 <Stat label="Today’s orders" value={d.today.orders} accent />
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 1, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 1, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
 <Stat label="Revenue today" value={formatMoney(d.today.revenue, cur)} sub={`${formatMoney(d.today.paid, cur)} collected`} />
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 2, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 2, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
 <Stat label="Pending" value={d.today.pending} sub="in progress right now" />
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 3, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 3, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
 <Stat label="Completed" value={d.today.completed} />
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 4, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+        <motion.div initial={motionLite ? false : { opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={motionLite ? { duration: 0 } : { delay: .06 * 4, type: "spring", stiffness: 280, damping: 22 }} whileHover={motionLite ? undefined : { y: -3 }}>
 <Stat label="Avg. order value" value={formatMoney(d.today.avgOrder, cur)} />
         </motion.div>
       </div>
