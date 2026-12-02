@@ -24,8 +24,8 @@ Restaurant owner/manager dashboard; platform console; username/password login; o
 - Guest menu read remains available to authenticated users as well as anon, so owners can open QR links while signed in.
 
 ## Release status
-- latest source is on `phase-1-secure-b2b-foundation` at `008b0f3c6b55f199c963d8006e5a50ebc6243148`; GitHub Actions passed lint, typecheck, production build and 7/7 Playwright tests. Cashier has a dedicated `/cashier` workspace and POS order access.
-- Vercel blocked a fresh Preview deployment at the daily 100-deployment quota (retry after 24 hours). The existing Ready Preview is older than the latest source; Production remains untouched.
+- latest tested source is on `phase-1-secure-b2b-foundation` at `1562b165afa6bf01606012bd5b27f1a7f4c99e62`; CI run #382 passed lint, typecheck, production build and 7/7 Playwright tests. Customer assistance actions and owner Overview now have animated feedback; reduced-motion and low-power settings are respected. Cashier has a dedicated `/cashier` workspace and POS order access.
+- The latest Ready Preview is commit `e5a3705d564b01bd6251ff4b8d288dc54e537cba`, 10 commits behind the tested branch head. Vercel rejected a fresh Preview deployment at the daily 100-deployment quota (retry after 24 hours). Production remains untouched.
 - Authenticated browser regression must be repeated against a fresh Preview with an authorized session.
 - Supabase Auth leaked-password protection is still disabled.
 - Online gateway checkout/webhooks remain disabled pending provider credentials and signed webhook setup. Cash/manual UPI remain available.
