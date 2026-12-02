@@ -4,7 +4,7 @@ import { AuthForm } from "@/components/AuthForm";
 export const metadata = { title: "Sign in" };
 
 export default function Page() {
-  const demo = process.env.TAPMENU_SEED_DEMO !== "false";
+  const demo = process.env.NODE_ENV !== "production" && process.env.TAPMENU_SEED_DEMO === "true";
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
       <div className="senso-auth-glow pointer-events-none absolute inset-0" />
