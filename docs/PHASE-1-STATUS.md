@@ -10,12 +10,16 @@
 - Legacy shared-passcode `/api/yug-admin` endpoint is retired (HTTP 410).
 - Demo workspace creation is disabled in production and is shown only when explicitly enabled outside production with `TAPMENU_SEED_DEMO=true`.
 - GitHub changes are on `phase-1-secure-b2b-foundation`; draft PR #2 is open.
+- Vercel preview-only variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are configured for this branch; Production was not changed.
+- Pinned `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.114.0 dependencies added.
+- Added separate browser and server Supabase clients plus a Next.js 16 `proxy.ts` that refreshes sessions through `auth.getClaims()`; this is an integration foundation, not yet the active application login.
 
 ## Not complete — do not deploy as a completed auth migration
 - The Next.js app still authenticates against the legacy Drizzle `users` table and custom `tm_session` cookie. Supabase Auth is not yet integrated into the app.
 - Existing application routes still query the legacy Drizzle tables. The new Supabase `restaurants` / `restaurant_members` schema is not a drop-in replacement: column sets, role names and linked application tables differ.
 - No verified operator Supabase Auth user has been supplied/identified, so no Super Admin allowlist row has been provisioned.
-- No Supabase Auth URL/anon key/service-role runtime configuration was verified for the Vercel deployment. Do not put a service-role key in client code or commit it.
+- Supabase public URL and publishable key are configured only for the Phase 1 preview branch. No service-role/secret key is configured; no trusted server-side admin credential is available.
+- The app login and authorization still use the legacy Drizzle users and custom `tm_session` cookie. The new Supabase clients are not yet wired into the login flow.
 - No full legacy data migration or dual-read/dual-write compatibility layer has been implemented.
 - Build/typecheck and browser E2E have not passed. The previous local dependency installation timed out; current Vercel status check for the branch commit is pending.
 
