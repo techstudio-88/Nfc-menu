@@ -1,0 +1,79 @@
+-- Greenfield operational backend integration test.
+-- Run in the Supabase SQL editor. All fixture data is rolled back.
+begin;
+do $$
+declare
+ u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid();
+ r1 uuid; r2 uuid; b1 uuid; t1 uuid; s1 uuid; c1 uuid; i1 uuid; trial_id uuid;
+ result jsonb; again jsonb; tracking jsonb; status_result jsonb; assistance jsonb; ctx jsonb;
+ token text; n integer;
+begin
+ select id into trial_id from public.subscription_plans where code='trial' and is_active;
+ if trial_id is null then raise exception 'Active Trial plan is required'; end if;
+ insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+ values
+ (u1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-owner-one@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Owner"}'::jsonb,now(),now()),
+ (u2,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-owner-two@tapmenu.invalid','x',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"display_name":"QA Owner 2"}'::jsonb,now(),now());
+ insert into public.restaurants(name,slug,status,primary_owner_user_id,plan_id)
+ values('QA Restaurant One','qa-restaurant-one','active',u1,trial_id) returning id into r1;
+ insert into public.restaurants(name,slug,status,primary_owner_user_id,plan_id)
+ values('QA Restaurant Two','qa-restaurant-two','active',u2,trial_id) returning id into r2;
+ insert into public.restaurant_members(restaurant_id,user_id,role) values(r1,u1,'owner'),(r2,u2,'owner');
+ insert into public.subscriptions(restaurant_id,plan_id,status,current_period_end)
+ values(r1,trial_id,'trialing',now()+interval '14 days'),(r2,trial_id,'trialing',now()+interval '14 days');
+ insert into public.restaurant_settings(restaurant_id,currency,timezone,tax_rate_bps,service_charge_bps,fee_paise,payment_methods)
+ values(r1,'INR','Asia/Kolkata',500,200,100,'{"cash":true,"upi":true,"card":false}'::jsonb),
+       (r2,'INR','Asia/Kolkata',0,0,0,'{"cash":true,"upi":true,"card":false}'::jsonb);
+ insert into public.branches(restaurant_id,name) values(r1,'Main') returning id into b1;
+ begin
+  insert into public.branches(restaurant_id,name) values(r1,'Second branch');
+  raise exception 'Plan quota was not enforced by the database trigger';
+ exception when others then
+  if sqlerrm='Plan quota was not enforced by the database trigger' then raise; end if;
+ end;
+ insert into public.tables(restaurant_id,branch_id,code,label,seats) values(r1,b1,'T-01','Table 1',4) returning id into t1;
+ insert into public.kitchen_stations(restaurant_id,name) values(r1,'Kitchen') returning id into s1;
+ insert into public.menu_categories(restaurant_id,name,station_id) values(r1,'Food',s1) returning id into c1;
+ insert into public.menu_items(restaurant_id,category_id,name,base_price_paise,station_id,available) values(r1,c1,'QA Dish',10000,s1,true) returning id into i1;
+ insert into public.coupons(restaurant_id,code,kind,value,min_subtotal_paise,max_uses,active) values(r1,'TEST10','percent',1000,0,1,true);
+
+ execute 'set local role anon';
+ result:=public.place_guest_order('qa-restaurant-one','qa-order-key-0001',
+  jsonb_build_array(jsonb_build_object('menu_item_id',i1,'quantity',2,'option_ids','[]'::jsonb)),
+  'cash','T-01','en','QA guest order','TEST10');
+ if result->>'status'<>'placed' then raise exception 'Guest order not placed: %',result; end if;
+ if (result->>'subtotal_paise')::int<>20000 or (result->>'discount_paise')::int<>2000 or (result->>'total_paise')::int<>19360 then raise exception 'Unexpected coupon totals: %',result; end if;
+ token:=result->>'public_token';
+ again:=public.place_guest_order('qa-restaurant-one','qa-order-key-0001',
+  jsonb_build_array(jsonb_build_object('menu_item_id',i1,'quantity',2,'option_ids','[]'::jsonb)),
+  'cash','T-01','en','QA guest order','TEST10');
+ if again->>'status'<>'existing' or again->>'order_id'<>result->>'order_id' then raise exception 'Idempotency failed: %',again; end if;
+ tracking:=public.get_guest_order_status(token);
+ if tracking is null or tracking->'order' is null then raise exception 'Guest tracking RPC failed'; end if;
+ assistance:=public.create_public_assistance('qa-restaurant-one','T-01','','water','QA assistance');
+ if not coalesce((assistance->>'ok')::boolean,false) then raise exception 'Assistance RPC failed: %',assistance; end if;
+ begin
+  perform public.place_guest_order('qa-restaurant-one','qa-order-key-0002',
+   jsonb_build_array(jsonb_build_object('menu_item_id',i1,'quantity',1,'option_ids','[]'::jsonb)),
+   'cash','INVALID','en','invalid table',null);
+  raise exception 'Invalid table was accepted';
+ exception when others then if sqlerrm='Invalid table was accepted' then raise; end if; end;
+ begin
+  perform public.place_guest_order('qa-restaurant-one','qa-order-key-0003',
+   jsonb_build_array(jsonb_build_object('menu_item_id',i1,'quantity',1,'option_ids','[]'::jsonb)),
+   'card','T-01','en','disabled payment',null);
+  raise exception 'Disabled payment was accepted';
+ exception when others then if sqlerrm='Disabled payment was accepted' then raise; end if; end;
+ execute 'reset role';
+ select used_count into n from public.coupons where restaurant_id=r1 and code='TEST10';
+ if n<>1 then raise exception 'Coupon use count should be one, got %',n; end if;
+ perform set_config('request.jwt.claim.sub',u1::text,true);
+ execute 'set local role authenticated';
+ ctx:=public.get_my_tapmenu_context();
+ if ctx->>'user_id'<>u1::text then raise exception 'Tenant context failed: %',ctx; end if;
+ select count(*) into n from public.restaurants where id=r2;
+ if n<>0 then raise exception 'Cross-tenant restaurant read leaked'; end if;
+ status_result:=public.staff_change_order_status((result->>'order_id')::uuid,'accepted','QA status transition');
+ if not coalesce((status_result->>'ok')::boolean,false) then raise exception 'Staff status RPC failed: %',status_result; end if;
+end $$;
+rollback;
