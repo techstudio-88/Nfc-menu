@@ -1,5 +1,5 @@
 import { body, handle, HttpError } from "@/lib/api";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import type { OrderInput } from "@/lib/order-types";
 
 const recent = new Map<string, number[]>();
@@ -22,7 +22,7 @@ export const POST = handle(async (req) => {
   if (b.paymentMethod === "online") throw new HttpError(422, "Online gateway checkout is not configured. Choose UPI or cash.");
   const paymentMethod = b.paymentMethod === "card" ? "card" : b.paymentMethod === "upi" ? "upi" : "cash";
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data: tableData, error: tableError } = await supabase.rpc("resolve_public_table", {
     p_slug: slug, p_table_code: b.tableCode ?? undefined, p_card_token: b.cardToken ?? undefined,
   });
