@@ -1,9 +1,17 @@
 import { test, expect } from "@playwright/test";
 
-test("public landing, workspace request, login and recovery pages render", async ({ page }) => {
-  for (const path of ["/", "/login", "/signup", "/forgot-password", "/set-password", "/auth/confirm"]) {
-    const response = await page.goto(path);
-    expect(response?.status(), path).toBe(200);
+test("application opens directly to username and password login", async ({ page }) => {
+  const root = await page.goto("/");
+  expect(root?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByLabel("Username")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveCount(0);
+  await expect(page.getByRole("link")).toHaveCount(0);
+  for (const path of ["/signup", "/forgot-password", "/set-password", "/demo"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
   }
 });
 
