@@ -1946,18 +1946,34 @@ export type Database = {
         Returns: Json
       }
       get_public_menu: { Args: { p_slug: string }; Returns: Json }
-      quote_public_coupon: { Args: { p_slug: string; p_code: string; p_subtotal: number }; Returns: Json }
-      place_guest_order: {
-        Args: {
-          p_client_key: string
-          p_items: Json
-          p_language?: string
-          p_notes?: string
-          p_payment_method?: string
-          p_slug: string
-          p_table_code?: string
-          p_coupon_code?: string | null
-        }
+      place_guest_order:
+        | {
+            Args: {
+              p_client_key: string
+              p_items: Json
+              p_language?: string
+              p_notes?: string
+              p_payment_method?: string
+              p_slug: string
+              p_table_code?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_client_key: string
+              p_coupon_code: string
+              p_items: Json
+              p_language: string
+              p_notes: string
+              p_payment_method: string
+              p_slug: string
+              p_table_code: string
+            }
+            Returns: Json
+          }
+      quote_public_coupon: {
+        Args: { p_code: string; p_slug: string; p_subtotal: number }
         Returns: Json
       }
       resolve_public_table: {
@@ -1978,6 +1994,10 @@ export type Database = {
         Returns: Json
       }
       staff_mark_order_paid: { Args: { p_order_id: string }; Returns: Json }
+      staff_save_order_summary: {
+        Args: { p_order_id: string; p_summary: string }
+        Returns: Json
+      }
       staff_set_order_priority: {
         Args: { p_order_id: string; p_priority: boolean }
         Returns: Json
