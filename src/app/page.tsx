@@ -57,7 +57,7 @@ function Plate() {
       <circle cx="60" cy="58" r="52" fill="url(#plate)" stroke="#d3e0d9" />
       <circle cx="60" cy="58" r="40" fill="url(#crust)" />
       <circle cx="60" cy="58" r="34" fill="#f3dfb7" opacity=".6" />
-      {[[48, 46], [70, 50], [58, 68], [76, 70], [44, 66], [62, 40]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6.2" fill="#b3283a" />)}
+      {[[48, 46], [70, 50], [58, 68], [76, 70], [44, 66], [62, 40]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6.2" fill="#059669" />)}
       {[[54, 54, 20], [68, 60, -30], [50, 74, 60], [72, 44, 10]].map(([x, y, r], i) => <ellipse key={i} cx={x} cy={y} rx="5.5" ry="2.6" fill="#087653" transform={`rotate(${r} ${x} ${y})`} />)}
     </svg>
   );
@@ -96,9 +96,9 @@ function PhoneMock() {
           </div>
         </div>
       </div>
-      <div className="lp-chip absolute left-0 top-[14%] z-20 flex items-center gap-2 rounded-2xl px-3 py-2 text-[10px] tracking-wider text-white sm:-left-4" style={{ animation: "float 7s ease-in-out infinite" }}><LineIcon name="nfc" className="h-4 w-4 text-[#ef9aa4]" /><span>TAP TO OPEN</span></div>
-      <div className="lp-chip absolute right-0 top-[40%] z-20 flex items-center gap-2 rounded-2xl px-3 py-2 text-[10px] tracking-wider text-white sm:-right-4" style={{ animation: "float 8s ease-in-out -2s infinite" }}><LineIcon name="cube" className="h-4 w-4 text-[#ef9aa4]" /><span>ROTATE IN 3D</span></div>
-      <div className="lp-chip absolute bottom-[8%] left-1 z-20 flex items-center gap-2.5 rounded-2xl px-3 py-2 text-[10px] tracking-wider text-white sm:-left-6" style={{ animation: "float 9s ease-in-out -4s infinite" }}><span className="h-2 w-2 animate-pulse rounded-full bg-[#e0566a] shadow-[0_0_10px_#e0566a]" /><span>ORDER #128 → KITCHEN</span></div>
+      <div className="lp-chip absolute left-0 top-[14%] z-20 flex items-center gap-2 rounded-2xl px-3 py-2 text-[10px] tracking-wider text-white sm:-left-4" style={{ animation: "float 7s ease-in-out infinite" }}><LineIcon name="nfc" className="h-4 w-4 text-[#6ee7b7]" /><span>TAP TO OPEN</span></div>
+      <div className="lp-chip absolute right-0 top-[40%] z-20 flex items-center gap-2 rounded-2xl px-3 py-2 text-[10px] tracking-wider text-white sm:-right-4" style={{ animation: "float 8s ease-in-out -2s infinite" }}><LineIcon name="cube" className="h-4 w-4 text-[#6ee7b7]" /><span>ROTATE IN 3D</span></div>
+      <div className="lp-chip absolute bottom-[8%] left-1 z-20 flex items-center gap-2.5 rounded-2xl px-3 py-2 text-[10px] tracking-wider text-white sm:-left-6" style={{ animation: "float 9s ease-in-out -4s infinite" }}><span className="h-2 w-2 animate-pulse rounded-full bg-[#34d399] shadow-[0_0_10px_#34d399]" /><span>ORDER #128 → KITCHEN</span></div>
     </div>
   );
 }
@@ -115,31 +115,47 @@ export default function Home() {
           <nav className="hidden items-center gap-8 text-[11px] font-medium tracking-[.12em] text-mute lg:flex" aria-label="Sections">
             {[["#experience", "EXPERIENCE"], ["#platform", "PLATFORM"], ["#how", "HOW IT WORKS"], ["#demo", "DEMO"], ["#pricing", "PRICING"]].map(([h, l]) => <a key={h} href={h} className="transition hover:text-brand">{l}</a>)}
           </nav>
-          <div className="flex items-center gap-2 sm:gap-4">
-            <Link href="/login" className="px-2 py-2 text-[11px] font-medium tracking-[.1em] text-mute transition hover:text-ink">LOG IN</Link>
-            <Link href="/signup" className="lp-shine rounded-full bg-brand px-5 py-2.5 text-[11px] font-semibold tracking-[.08em] text-[#ffffff] shadow-[0_10px_24px_-10px_rgba(8,118,83,.7)] transition hover:bg-brand-deep">REQUEST ACCESS</Link>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link href="/demo" className="lp-shine hidden rounded-full border border-brand/35 bg-brand-soft px-5 py-2.5 text-[11px] font-bold tracking-[.08em] text-brand-deep shadow-[0_8px_22px_-12px_rgba(8,127,91,.55)] transition hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white sm:inline-flex">✦ TRY DEMO</Link>
+            <Link href="/login" className="hidden px-2 py-2 text-[11px] font-semibold tracking-[.1em] text-mute transition hover:text-brand sm:inline-flex">LOG IN</Link>
+            <Link href="/signup" className="lp-shine rounded-full bg-brand px-4 py-2.5 text-[10px] font-bold tracking-[.08em] text-[#ffffff] shadow-[0_10px_24px_-10px_rgba(8,118,83,.7)] transition hover:bg-brand-deep sm:px-5 sm:text-[11px]">GET STARTED</Link>
+            <details className="lp-menu relative">
+              <summary aria-label="Open navigation menu" className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full border border-brand/20 bg-surface text-brand shadow-sm transition hover:border-brand hover:bg-brand-soft [&::-webkit-details-marker]:hidden">
+                <span className="lp-menu-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+              </summary>
+              <div className="lp-menu-backdrop"></div>
+              <nav className="lp-menu-panel" aria-label="Quick navigation">
+                <div className="mb-5 flex items-center justify-between"><span className="font-display text-lg text-ink">Explore TapMenu</span><span className="rounded-full bg-brand-soft px-2.5 py-1 text-[9px] font-bold tracking-widest text-brand-deep">MENU</span></div>
+                {[["#experience","Guest experience"],["#platform","Platform features"],["#how","How it works"],["#demo","Live demo"],["#pricing","Plans & pricing"]].map(([href,label])=><a key={href} href={href}>{label}<span>↗</span></a>)}
+                <div className="mt-5 grid grid-cols-2 gap-2">
+                  <Link href="/demo" className="lp-menu-demo">✦ Open demo</Link>
+                  <Link href="/login" className="lp-menu-login">Log in</Link>
+                </div>
+                <Link href="/signup" className="mt-2 flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-xs font-bold tracking-wider text-white shadow-lg shadow-emerald-900/15">REQUEST ACCESS</Link>
+              </nav>
+            </details>
           </div>
         </div>
       </header>
 
       <section id="home" className="lp-hero tm-dark">
         <div className="lp-orb -left-24 top-20 h-80 w-80 bg-brand-bright/40" aria-hidden="true" />
-        <div className="lp-orb -right-24 bottom-0 h-96 w-96 bg-[#8f1d2c]/30" aria-hidden="true" style={{ animationDirection: "alternate-reverse" }} />
+        <div className="lp-orb -right-24 bottom-0 h-96 w-96 bg-[#047857]/30" aria-hidden="true" style={{ animationDirection: "alternate-reverse" }} />
         <div className="mx-auto grid min-h-[100svh] max-w-[1360px] items-center gap-10 px-5 pb-16 pt-28 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-6 lg:px-12">
           <div className="lp-hero-in max-w-[640px]">
-            <p className="inline-flex items-center gap-3 text-[11px] font-semibold tracking-[.22em] text-[#f3b4bb]"><span className="h-px w-8 bg-[#f3b4bb]" />A BETTER WAY TO ORDER</p>
+            <p className="inline-flex items-center gap-3 text-[11px] font-semibold tracking-[.22em] text-[#a7f3d0]"><span className="h-px w-8 bg-[#a7f3d0]" />A BETTER WAY TO ORDER</p>
             <h1 className="mt-6 font-display text-[3.4rem] leading-[.98] tracking-[-.03em] text-white sm:text-7xl lg:text-[clamp(4.4rem,6vw,6.4rem)]">
               Your menu.<br />
-              <span className="relative inline-block italic text-[#fff1f2]">Made magical.
-                <svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true" className="absolute -bottom-2 left-0 h-3 w-full"><path d="M3 9c60-8 130-8 190-3 40 3 70 3 104-2" fill="none" stroke="#c93a4d" strokeWidth="3.5" strokeLinecap="round" /></svg>
+              <span className="relative inline-block italic text-[#ecfdf5]">Made magical.
+                <svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true" className="absolute -bottom-2 left-0 h-3 w-full"><path d="M3 9c60-8 130-8 190-3 40 3 70 3 104-2" fill="none" stroke="#10b981" strokeWidth="3.5" strokeLinecap="round" /></svg>
               </span>
             </h1>
             <p className="mt-8 max-w-[470px] text-[15px] leading-8 text-[#f0d5d8]">Give every table a smart digital menu. Guests tap, explore dishes, choose what they love and order in seconds — and your kitchen sees it instantly.</p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link href="/demo" className="lp-shine inline-flex min-h-[52px] items-center gap-2 rounded-full bg-gradient-to-b from-[#c93a4d] to-[#8f1d2c] px-7 text-[12px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)] transition hover:-translate-y-0.5">▶ TRY THE LIVE DEMO</Link>
+              <Link href="/demo" className="lp-shine inline-flex min-h-[52px] items-center gap-2 rounded-full bg-gradient-to-b from-[#10b981] to-[#047857] px-7 text-[12px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)] transition hover:-translate-y-0.5">▶ TRY THE LIVE DEMO</Link>
               <Link href={menuHref} className="inline-flex min-h-[52px] items-center rounded-full border border-white/30 px-7 text-[12px] font-semibold tracking-[.1em] text-white transition hover:border-white hover:bg-white/10">VIEW SAMPLE MENU</Link>
             </div>
-            <div className="mt-9 flex flex-wrap gap-x-5 gap-y-2 text-[10px] tracking-[.16em] text-[#c99aa2]"><span>NFC ENABLED</span><span>·</span><span>INTERACTIVE 3D</span><span>·</span><span>LIVE ORDERS</span></div>
+            <div className="mt-9 flex flex-wrap gap-x-5 gap-y-2 text-[10px] tracking-[.16em] text-[#a7f3d0]"><span>NFC ENABLED</span><span>·</span><span>INTERACTIVE 3D</span><span>·</span><span>LIVE ORDERS</span></div>
           </div>
           <PhoneMock />
         </div>
@@ -202,17 +218,17 @@ export default function Home() {
       <section id="demo" className="tm-dark relative scroll-mt-24 overflow-hidden bg-brand-night px-5 py-24 text-white sm:px-8 sm:py-32">
         <div className="lp-orb right-0 top-0 h-96 w-96 bg-brand-bright/30" aria-hidden="true" />
         <div className="mx-auto max-w-7xl">
-          <p className="text-[11px] font-semibold tracking-[.25em] text-[#f3b4bb]">04 — TRY IT YOURSELF</p>
+          <p className="text-[11px] font-semibold tracking-[.25em] text-[#a7f3d0]">04 — TRY IT YOURSELF</p>
           <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_.8fr] lg:items-end">
-            <div><h2 className="font-display text-5xl leading-[1.03] sm:text-7xl">Take a look.<br /><em className="text-[#f3b4bb]">Try everything.</em></h2><p className="mt-6 max-w-xl text-[15px] leading-7 text-[#e3c1c6]">Explore a sample restaurant, place a test order and see how the team tools work. No setup needed.</p></div>
+            <div><h2 className="font-display text-5xl leading-[1.03] sm:text-7xl">Take a look.<br /><em className="text-[#a7f3d0]">Try everything.</em></h2><p className="mt-6 max-w-xl text-[15px] leading-7 text-[#d1fae5]">Explore a sample restaurant, place a test order and see how the team tools work. No setup needed.</p></div>
             <div className="flex flex-wrap gap-3 lg:justify-end">
-              <Link href="/demo" className="lp-shine inline-flex min-h-[52px] items-center rounded-full bg-gradient-to-b from-[#c93a4d] to-[#8f1d2c] px-7 text-[11px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)]">OPEN FULL DEMO ↗</Link>
+              <Link href="/demo" className="lp-shine inline-flex min-h-[52px] items-center rounded-full bg-gradient-to-b from-[#10b981] to-[#047857] px-7 text-[11px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)]">OPEN FULL DEMO ↗</Link>
               <Link href={menuHref} className="inline-flex min-h-[52px] items-center rounded-full border border-white/30 px-7 text-[11px] font-semibold tracking-[.1em] text-white transition hover:bg-white/10">VIEW SAMPLE MENU</Link>
             </div>
           </div>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {[["plate", "Explore the menu", "Browse sample dishes, change options and add items to your cart."], ["check", "Place a test order", "Try the full guest flow with sample tables and test data."], ["bolt", "See the team tools", "Switch between the owner, kitchen and staff views in the demo."]].map(([icon, t, d]) => (
-              <article key={t} data-reveal className="rounded-3xl border border-white/10 bg-white/[.05] p-7 backdrop-blur transition duration-500 hover:-translate-y-1.5 hover:border-[#f08a96]/40 hover:bg-white/[.08]"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#f08a96]/15 text-[#ef9aa4]"><LineIcon name={icon} className="h-5 w-5" /></span><h3 className="mt-6 font-display text-2xl">{t}</h3><p className="mt-3 text-sm leading-6 text-[#e3c1c6]">{d}</p></article>
+              <article key={t} data-reveal className="rounded-3xl border border-white/10 bg-white/[.05] p-7 backdrop-blur transition duration-500 hover:-translate-y-1.5 hover:border-[#6ee7b7]/40 hover:bg-white/[.08]"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#6ee7b7]/15 text-[#6ee7b7]"><LineIcon name={icon} className="h-5 w-5" /></span><h3 className="mt-6 font-display text-2xl">{t}</h3><p className="mt-3 text-sm leading-6 text-[#d1fae5]">{d}</p></article>
             ))}
           </div>
         </div>
@@ -227,7 +243,7 @@ export default function Home() {
               <div className="flex items-center justify-between"><p className={`text-[10px] font-semibold tracking-[.2em] ${p.featured ? "text-[#f1ccd0]" : "text-brand"}`}>{p.tag.toUpperCase()}</p>{p.featured && <span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-bold tracking-wider text-signal">MOST CHOSEN</span>}</div>
               <h3 className={`mt-6 font-display text-4xl ${p.featured ? "text-[#ffffff]" : "text-ink"}`}>{p.name}</h3>
               <p className={`mt-2 text-sm ${p.featured ? "text-[#f1ccd0]" : "text-mute"}`}>{p.price}</p>
-              <ul className="mt-7 flex-1 space-y-3">{p.points.map((pt) => <li key={pt} className={`flex items-start gap-3 text-sm ${p.featured ? "text-[#f7e6e8]" : "text-ink"}`}><LineIcon name="check" className={`mt-0.5 h-4 w-4 shrink-0 ${p.featured ? "text-[#ef9aa4]" : "text-brand"}`} />{pt}</li>)}</ul>
+              <ul className="mt-7 flex-1 space-y-3">{p.points.map((pt) => <li key={pt} className={`flex items-start gap-3 text-sm ${p.featured ? "text-[#f7e6e8]" : "text-ink"}`}><LineIcon name="check" className={`mt-0.5 h-4 w-4 shrink-0 ${p.featured ? "text-[#6ee7b7]" : "text-brand"}`} />{pt}</li>)}</ul>
               <Link href="/signup" className={`lp-shine mt-9 inline-flex min-h-[48px] items-center justify-center rounded-full text-[11px] font-semibold tracking-[.1em] transition ${p.featured ? "bg-white text-brand-deep hover:bg-brand-soft" : "bg-brand text-[#ffffff] hover:bg-brand-deep"}`}>REQUEST A QUOTE</Link>
             </article>
           ))}
