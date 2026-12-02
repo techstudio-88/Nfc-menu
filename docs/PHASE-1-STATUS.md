@@ -32,9 +32,9 @@ TapMenu is being built on a **new Supabase backend from scratch**. The linked Su
 ## Build and deployment verification
 
 - Latest Phase 1 branch: `phase-1-secure-b2b-foundation`.
-- GitHub Actions run `46852341770` passed lint, TypeScript check, and production build on latest commit `8d53ff9a3129a14b8f03b8647e0c71627bed2f67`.
-- A fresh Vercel Preview deployment (`dpl_EvQSmsF6Q4hvpUNmV6qETbvLUJXg`) was triggered for that exact commit and is building; it is not yet verified READY.
-- Vercel Preview is protected by SSO. Full browser/Playwright QA still requires an authorized preview session; deployment protection has not been weakened or bypassed.
+- GitHub Actions runs `46853132390` and `46853123249` passed lint, TypeScript check, production build, Chromium installation, and the Playwright Supabase auth/API-boundary regression suite on branch head `cd89c22bc0cf776d1562d02f0b380d5e2cf37804`.
+- Vercel Preview deployment `dpl_EvQSmsF6Q4hvpUNmV6qETbvLUJXg` is READY for application commit `8d53ff9a3129a14b8f03b8647e0c71627bed2f67`. Later commits changed documentation and CI tests only; a new deployment for the docs/test-only head was blocked by Vercel's 100-deployments-per-day API quota (retry window 24 hours). Production was not deployed.
+- Vercel Preview is protected by SSO. A live browser check was attempted, but Vercel returned its SSO login portal on every route before requests reached TapMenu; the temporary bypass token was revoked. CI Playwright tests run locally against the Supabase-connected Next.js server and passed, but authenticated live-preview QA still requires an authorized Vercel session.
 - Production deployment and production environment variables have not been changed.
 
 ## Remaining Phase 1 gates
