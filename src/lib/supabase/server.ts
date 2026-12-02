@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { cookies } from "next/headers";
 import { getSupabasePublicConfig } from "./env";
@@ -25,6 +26,22 @@ export async function createClient() {
           // persist cookie updates here.
         }
       },
+    },
+  });
+}
+
+/**
+ * Anonymous-only client for public customer routes.
+ * It deliberately ignores Auth cookies so guest RPC grants remain anon-only
+ * even when an owner is signed in in the same browser.
+ */
+export function createPublicClient() {
+  const { url, key } = getSupabasePublicConfig();
+  return createSupabaseClient<Database>(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
   });
 }
