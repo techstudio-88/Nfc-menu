@@ -6,8 +6,8 @@ TapMenu is using a new Supabase backend for this project. The operational schema
 
 - Supabase Auth is the credential and session authority. Next.js uses `@supabase/ssr`, secure HTTP-only auth cookies, `auth.getUser()`, and the `get_my_tapmenu_context()` RPC.
 - PostgreSQL is the source of truth for tenant identity, membership, roles, subscriptions, menus, orders, kitchen workflows, payments, inventory, and audit history.
-- Row Level Security is enabled across the operational tables. Tenant membership is derived from `auth.uid()`; callers cannot choose another tenant by sending a restaurant ID.
-- High-risk writes are implemented as narrowly scoped database RPCs or trusted Supabase Edge Functions.
+- Row Level Security is enabled across the operational tables. Tenant membership is derived from `auth.uid()`; callers cannot choose another tenant by sending a restaurant ID. Membership helpers reject disabled profiles and suspended restaurants. Column-level grants prevent owners from changing plan/status/owner identity, profile disablement, membership provisioning or employee identity.
+- High-risk writes are implemented as narrowly scoped database RPCs or trusted Supabase Edge Functions. Kitchen queue changes and payment settlement are RPC-only; staff can directly update only their own on-duty flag.
 - Storage bucket `tapmenu-assets` is private. Tenant uploads use tenant-folder policies; public menu media receives signed URLs only when the asset is referenced by an active restaurant menu.
 - Vercel preview receives only the Supabase URL and publishable key. No service-role key is exposed to the browser.
 
@@ -48,7 +48,7 @@ Optional features remain disabled until their secrets/providers are intentionall
 ## Verification performed
 
 - Applied and reconciled the greenfield migrations against the linked Supabase project.
-- Transactional SQL integration test covers new Auth users, tenant context, cross-tenant RLS isolation, guest ordering, coupon totals and idempotency, invalid table/payment rejection, guest tracking, assistance requests, staff order transitions, and database-enforced trial-plan branch quota. Test fixtures roll back.
+- Transactional SQL integration test covers tenant context, cross-tenant and disabled-user RLS isolation, guest ordering, coupon totals and idempotency, invalid table/payment rejection, guest tracking, idempotent assistance, kitchen/waiter/cashier role boundaries, protected column grants, staff order transitions and database-enforced trial-plan branch quota. Test fixtures roll back.
 - Supabase Edge Functions are deployed and active.
 - GitHub Actions Phase 1 verification passed after the Supabase route typing fixes. Further commits are re-running CI.
 - Vercel Preview build has had TypeScript build failures corrected. A later Vercel build is currently constrained by the team's daily deployment quota; the GitHub CI build is the active verification path.
