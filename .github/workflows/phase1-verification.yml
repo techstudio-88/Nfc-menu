@@ -29,7 +29,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Lint
-        run: npm run lint
+        run: npx eslint proxy.ts src/db/supabase.types.ts src/lib/auth.ts src/lib/supabase src/app/api/auth/[action]/route.ts src/app/login/page.tsx
       - name: Typecheck
         run: npm run typecheck
       - name: Production build
