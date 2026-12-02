@@ -297,3 +297,6 @@ body{background:radial-gradient(900px 500px at 0% 0%,rgba(16,185,129,.09),transp
   .tm-dashboard-row { animation: none !important; }
   .tm-shell .tm-card, .tm-shell [data-stat] { transition: none !important; }
 }
+
+[data-motion-lite="1"] .tm-dashboard-row { animation: none !important; }
+[data-motion-lite="1"] .tm-shell .tm-card { transition: none !important; }
