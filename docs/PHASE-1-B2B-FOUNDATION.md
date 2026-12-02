@@ -1,48 +1,43 @@
 # TapMenu Phase 1 — greenfield Supabase backend
 
-## Backend source of truth
-
-TapMenu is being built with a new Supabase backend from scratch. No legacy database is being migrated. Supabase project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the source of truth.
+## Source of truth
+TapMenu uses a new Supabase backend from scratch. Project `xzagpzpnwiqsqlzziiak` in `ap-south-1` is the source of truth. The implementation branch is `phase-1-secure-b2b-foundation`. The repository contains 49 migration files, matching the 49 migrations applied to the live project.
 
 ## Database and security foundation
-
-The 42 applied migrations create the platform/tenant/subscription model and the complete restaurant operational schema: branches, tables, NFC cards, kitchen stations, menu categories/items/variants/customizations, media, orders and item snapshots, kitchen queue, status history, employees/assignments, notifications, assistance, payment records, coupons, feedback, support, access requests, inventory and recipes.
-
-- Every public table has RLS enabled; tenant reads/writes are scoped to authenticated membership and role. Membership helpers reject disabled profiles and suspended restaurants. Column-level grants prevent owners from changing plan/status/owner identity, profile disablement, membership provisioning or employee identity; kitchen writes are RPC-only and staff may directly change only their own duty flag.
+- Supabase Auth owns identities and sessions; Next.js uses `@supabase/ssr`, secure cookies and `auth.getUser()`.
+- Tenant authorization derives from the authenticated user and active restaurant membership.
+- Every public application table has RLS enabled. The live audit returned zero public tables without RLS.
+- Platform-admin allowlist and username registry live in the private `tapmenu_private` schema with deny-by-default RLS and no anon/authenticated access.
+- One-time platform-admin bootstrap requires a verified Auth identity and service-role execution.
+- The username registry is written through `public.register_tapmenu_username`, a fixed-search-path SECURITY DEFINER function executable only by `service_role`.
+- Guest-facing RPCs calculate totals from canonical database prices and validate active restaurant/table/NFC context, customization rules, coupons and idempotency.
+- Staff RPCs validate authenticated membership and role before changing order/kitchen/payment state.
+- Subscription guards require active/trialing status and a future explicit expiry; public menu and order creation are also gated.
 - Plan quota triggers enforce branch, table, menu-item and employee limits.
-- The private `tapmenu_private` schema contains the platform-admin allowlist and authorization helpers.
-- The one-time Super Admin bootstrap is service-role-only, requires a verified Auth user, records an audit event and refuses a second bootstrap.
-- Guest-facing RPCs calculate totals from canonical database prices and enforce active restaurant/table/NFC context, coupon rules and idempotency. Public assistance requests are idempotent per table while a request remains open.
-- Staff RPCs validate the authenticated membership and role before changing order/kitchen/payment state.
-- All SECURITY DEFINER functions have fixed search paths. The public SECURITY DEFINER RPC warnings in Supabase Advisor correspond to deliberately exposed guest APIs and authenticated staff actions with their own internal authorization checks.
-- The unused starter-menu SECURITY DEFINER helper is restricted to `service_role`.
+- Storage bucket `tapmenu-assets` is private, tenant-folder scoped and serves public menu assets through short-lived signed URLs.
 
-## Storage
+## Application workflows
+- Username/password sign-in, no public self-signup.
+- Platform Admin restaurant provisioning and subscription management.
+- Owner dashboard, settings, branding and tenant CRUD.
+- Owner-created staff accounts with globally unique username/password and Manager, Kitchen, Waiter, Cashier/POS roles.
+- Branches, tables, QR links, NFC cards and direct customer menu URLs.
+- Menu categories, items, translations, schedules, variants, customization groups/options, images and GLB assets.
+- Animated guest menu, 3D dish viewer, cart, coupons, guest ordering, tracking, assistance and feedback.
+- POS, kitchen display, station routing, waiter operations, notifications and order history.
+- Inventory, recipes and analytics/reports.
+- Platform overview, restaurant directory, plans, payments, support and configuration.
 
-Bucket `tapmenu-assets` is private, with a 25 MiB maximum object size. Tenant-folder storage policies control upload/read/update/delete. Public menu media is resolved only for an asset referenced by an active restaurant/menu and served through a short-lived signed URL.
+## Live verification
+- `supabase/tests/phase1_b2b_security.sql`: passed against the live database.
+- `supabase/tests/phase1_operational_e2e.sql`: passed in a transaction and rolled back all fixtures. It covers tenant isolation, quota, guest orders/coupons, idempotency, invalid table/payment rejection, staff roles, disabled-user isolation and protected columns.
+- Username registration transaction test passed, including duplicate username rejection and role grants.
+- Public RLS audit: zero unprotected public tables.
+- Vercel's deployment quota blocked a new Preview for the newest branch head; Production was not modified. The existing Ready Preview is older and is not considered validation of the current code.
+- Authenticated browser QA must be repeated against a new Preview using an authorized browser session.
 
-## Authentication and application integration
-
-- Next.js browser/server/proxy clients use `@supabase/ssr` and generated types in `src/types/database.ts`.
-- Login, logout and session resolution use Supabase Auth. The tenant context is derived from the verified Auth identity and `get_my_tapmenu_context()`.
-- The legacy `tm_session` cookie authentication and Drizzle/PostgreSQL runtime have been removed from the Phase 1 branch.
-- Application APIs for tenant CRUD, restaurant settings, access requests, admin workflows, staff lifecycle, assets, public menu, guest orders/tracking, assistance, order board, POS, kitchen, inventory, recipes, notifications, analytics and reports are Supabase-backed.
-- Platform admin and staff account administration run in deployed JWT-verified Supabase Edge Functions; service-role credentials remain inside Supabase.
-- Online gateway checkout remains disabled until a payment provider and signed webhook secret are configured. Cash and UPI/manual collection are available.
-
-## Verification performed
-
-- Live SQL audit: zero public tables without RLS; zero SECURITY DEFINER functions without fixed search paths; private asset bucket confirmed.
-- `supabase/tests/phase1_b2b_security.sql` passed.
-- `supabase/tests/phase1_operational_e2e.sql` passed and rolled back all test fixtures. It covers cross-tenant and disabled-user isolation, trial quota, guest order/coupon totals, idempotent order and assistance retries, invalid table/payment rejection, kitchen/waiter/cashier permissions and column-grant restrictions.
-- Latest branch CI is running; lint and TypeScript passed, with production build and Playwright steps pending.
-- READY Vercel Preview: `https://nfc-menu-git-phase-1-secure-b2b-f-4ef57d-studiofreelance88-7527.vercel.app` at commit `b38cfa4`; latest branch head contains migration/test/docs updates only. Vercel's daily deployment quota currently blocks a new preview build.
-- Browser QA remains blocked by Vercel SSO until an authorized test session is available.
-
-## Remaining Phase 1 gates
-
-1. Confirm the operator's verified email and bootstrap the first Platform Admin. No real Auth users or tenant workspaces have been created yet.
-2. Test platform onboarding and staff lifecycle with real verified accounts.
-3. Complete authorized Playwright/browser regression for the real application workflows.
-4. Configure and verify online gateway checkout/webhooks only if required in Phase 1.
-5. Verify the latest Preview deployment and then close Phase 1. Production remains untouched.
+## Known external release gates
+- Enable Supabase leaked-password protection.
+- Configure a payment provider and signed webhook before enabling online gateway checkout. Cash and manual UPI remain available.
+- Deploy the latest branch to Preview and run real-account browser regression before merging/promoting.
+- The original 100-feature source PDF is not currently accessible in the Library/repository; do not infer or invent the missing feature checklist.
