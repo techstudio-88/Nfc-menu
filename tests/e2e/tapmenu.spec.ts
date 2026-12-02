@@ -9,7 +9,7 @@ test("application opens directly to username and password login", async ({ page 
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(page.getByLabel("Email")).toHaveCount(0);
   await expect(page.getByRole("link")).toHaveCount(0);
-  for (const path of ["/signup", "/forgot-password", "/set-password", "/demo"]) {
+  for (const path of ["/signup", "/forgot-password", "/set-password", "/demo", "/cashier"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
   }
@@ -24,7 +24,7 @@ test("unauthenticated auth context is empty and never creates a legacy session",
 });
 
 test("owner and platform-admin APIs reject unauthenticated callers", async ({ request }) => {
-  for (const path of ["/api/owner/settings", "/api/owner/analytics", "/api/owner/team", "/api/admin"]) {
+  for (const path of ["/api/owner/settings", "/api/owner/analytics", "/api/owner/team", "/api/admin", "/api/pos"]) {
     const response = await request.get(path);
     expect([401, 403]).toContain(response.status());
   }
