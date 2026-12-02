@@ -38,6 +38,7 @@ export default function Team() {
                   <option value="manager">Manager</option>
                   <option value="kitchen">Kitchen</option>
                   <option value="waiter">Waiter</option>
+                  <option value="cashier">Cashier / POS</option>
                 </Select>
               )}
               {m.role === "kitchen" ? (
