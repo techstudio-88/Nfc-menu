@@ -1,47 +1,55 @@
 # TapMenu Phase 1 — B2B foundation
 
-## What is live in Supabase
+## Applied Supabase schema
 
 Project: `xzagpzpnwiqsqlzziiak` (ap-south-1).
 
-Additive migrations applied:
-- `tapmenu_b2b_core`
-- `tapmenu_b2b_permissions_hardening`
-- `tapmenu_rls_policy_and_index_fixes`
+Eight migrations are recorded as applied:
+- `20261202065719_tapmenu_b2b_core`
+- `20261202065730_tapmenu_b2b_permissions_hardening`
+- `20261202065751_tapmenu_rls_policy_and_index_fixes`
+- `20261202074015_tapmenu_auth_context_and_admin_bootstrap`
+- `20261202074115_tapmenu_service_role_private_schema_usage`
+- `20261202074430_tapmenu_single_initial_admin_bootstrap`
+- `20261202074518_tapmenu_admin_bootstrap_audit`
+- `20261202074611_tapmenu_context_rpc_definer_isolation`
+
+The live database currently contains eight public B2B tables plus the private `tapmenu_private.platform_admins` allowlist. All eight public tables have RLS enabled. The current live row counts are zero for profiles, restaurants, memberships, plans and the other B2B foundation tables.
 
 The foundation includes:
-- Supabase Auth-linked profiles (profile creation trigger; profile metadata is display-only).
-- Private platform-admin allowlist in `tapmenu_private.platform_admins`.
-- Restaurants with a generated unique `owner_code` (identifier, not a password).
-- Restaurant memberships with role constraints and a partial unique index enforcing at most one active primary owner per restaurant.
-- Plans, subscriptions, restaurant settings, staff invitations and platform audit records.
-- RLS enabled on all eight public application tables.
-- Tenant authorization helpers in a non-exposed schema, with `auth.uid()` checks and restricted execution.
-- Narrow grants and column-level updates. Public users cannot read profiles or call platform-admin helpers.
+- Supabase Auth-linked profiles created by an Auth trigger.
+- A private platform-admin allowlist in the non-exposed `tapmenu_private` schema.
+- Restaurants with generated `owner_code` identifiers (never passwords or bearer credentials).
+- Restaurant memberships with role constraints and a partial unique index enforcing at most one active owner per restaurant.
+- Plans, subscriptions, settings, invitations and platform audit records.
+- Tenant authorization helpers that derive identity from `auth.uid()`.
+- A public `get_my_tapmenu_context()` SECURITY INVOKER RPC delegating to a private SECURITY DEFINER helper. The public RPC accepts no user ID or tenant ID from the caller.
+- A one-time platform-admin bootstrap function executable only by `service_role`; it requires a verified Auth email and active profile, refuses a second bootstrap administrator, and writes a durable audit event.
 
-## Important rollout boundary
+## Super Admin bootstrap safety
 
-The existing Next.js application still uses its legacy Drizzle/PostgreSQL user and session implementation. Its `src/db/schema.ts`, `src/lib/auth.ts`, and `src/db/index.ts` have not yet been migrated to Supabase Auth. This phase deliberately does not replace that live code path or apply the old `drizzle/rls.sql`, which does not match this new schema.
+No Super Admin account has been created. This is intentional: the operator's Supabase Auth identity must be independently verified first.
 
-The Supabase schema is the secure foundation. Phase 2 must implement the trusted provisioning service and migrate application authentication/session handling to Supabase Auth before the UI starts using these tables.
+The bootstrap function is the only supported initial bootstrap path. Do not manually insert into `tapmenu_private.platform_admins`, use the old example SQL, infer an operator from an email domain, or grant administrator status through editable user metadata. The service-role key must remain server-only and must never be placed in source control or chat.
 
-## First Super Admin bootstrap
+## Rollout boundary
 
-No Super Admin has been created in this migration. This is intentional: a user identity must first exist in Supabase Auth, and the correct operator account must be explicitly identified. After the operator confirms their account, provision exactly one row in `tapmenu_private.platform_admins` using a trusted SQL Editor session or a server-side service-role operation. Never expose the service-role key or let users self-assign this role.
+The Next.js application is not yet cut over to Supabase Auth. `src/lib/auth.ts` and `src/app/api/auth/[action]/route.ts` still authenticate against legacy Drizzle `users` records and the custom `tm_session` cookie. The Supabase SSR clients and proxy are foundation code only; they do not make Supabase Auth the application's active login provider.
 
-Example for the verified Auth user UUID (replace the placeholder only after identity verification):
-
-```sql
-insert into tapmenu_private.platform_admins (user_id, note)
-values ('00000000-0000-0000-0000-000000000000', 'Initial TapMenu platform owner');
-```
-
-Do not run the example with the placeholder UUID.
+The existing application schema in `src/db/schema.ts` is substantially larger than the new B2B schema. The current Supabase project does not contain the legacy `users`, `branches`, `tables`, menu, order, kitchen, employee, payment and other operational tables. The new B2B schema is not a drop-in replacement for Drizzle. Do not point the app at this database or run the legacy `drizzle/rls.sql` against it.
 
 ## Security verification
 
-Run `supabase/tests/phase1_b2b_security.sql` as the database owner. Supabase security/performance/health checks reported no warning-severity issues after the final policy/index fix. A private allowlist table intentionally has RLS enabled with no client policies and no client grants.
+The live SQL security checks pass for RLS coverage, restricted profile access, context RPC exposure, private schema grants, one-time bootstrap guard and bootstrap audit definition. Supabase Security Advisor has no WARN-level findings; the remaining INFO finding reflects the intentionally policy-less private admin allowlist (deny by default).
 
-## Existing demo credentials
+## Required before application cutover
 
-The legacy `docs/STATUS.md` describes demo logins. Those are legacy Drizzle demo accounts, not Supabase Auth users and not platform-admin bootstrap credentials. Production demo seeding and the separate legacy `yug-admin` path must be reviewed and disabled or migrated during the app-auth cutover; do not reuse demo credentials for production.
+1. Establish the authoritative legacy PostgreSQL source or an authorized complete export.
+2. Inventory and migrate the full legacy schema, preserving IDs, foreign keys and existing operational records.
+3. Design a reversible legacy-user to Supabase Auth identity mapping. Existing scrypt hashes must not be assumed importable as Supabase password hashes; use a verified password reset or migration strategy.
+4. Provision encrypted Preview-only database and server-side credentials without exposing them in source control or chat.
+5. Cut over login, logout, session refresh/revocation, invitations, tenant context and all protected routes together.
+6. Verify the operator account out-of-band and run the restricted one-time bootstrap.
+7. Resolve protected-preview QA access and pass runtime, tenant-isolation and Playwright regression tests for guest menu, ordering, POS, kitchen, staff, payments, QR and NFC.
+
+Phase 1 is not complete until the entire existing application is migrated and all verification gates pass.
