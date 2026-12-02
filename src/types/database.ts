@@ -1946,6 +1946,7 @@ export type Database = {
         Returns: Json
       }
       get_public_menu: { Args: { p_slug: string }; Returns: Json }
+      quote_public_coupon: { Args: { p_slug: string; p_code: string; p_subtotal: number }; Returns: Json }
       place_guest_order: {
         Args: {
           p_client_key: string
@@ -1955,6 +1956,7 @@ export type Database = {
           p_payment_method?: string
           p_slug: string
           p_table_code?: string
+          p_coupon_code?: string | null
         }
         Returns: Json
       }
