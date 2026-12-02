@@ -8,11 +8,11 @@ TapMenu is being built with a new Supabase backend from scratch. No legacy datab
 
 The applied migrations create the platform/tenant/subscription model and the complete restaurant operational schema: branches, tables, NFC cards, kitchen stations, menu categories/items/variants/customizations, media, orders and item snapshots, kitchen queue, status history, employees/assignments, notifications, assistance, payment records, coupons, feedback, support, access requests, inventory and recipes.
 
-- Every public table has RLS enabled; tenant reads/writes are scoped to authenticated membership and role.
+- Every public table has RLS enabled; tenant reads/writes are scoped to authenticated membership and role. Membership helpers reject disabled profiles and suspended restaurants. Column-level grants prevent owners from changing plan/status/owner identity, profile disablement, membership provisioning or employee identity; kitchen writes are RPC-only and staff may directly change only their own duty flag.
 - Plan quota triggers enforce branch, table, menu-item and employee limits.
 - The private `tapmenu_private` schema contains the platform-admin allowlist and authorization helpers.
 - The one-time Super Admin bootstrap is service-role-only, requires a verified Auth user, records an audit event and refuses a second bootstrap.
-- Guest-facing RPCs calculate totals from canonical database prices and enforce active restaurant/table/NFC context, coupon rules and idempotency.
+- Guest-facing RPCs calculate totals from canonical database prices and enforce active restaurant/table/NFC context, coupon rules and idempotency. Public assistance requests are idempotent per table while a request remains open.
 - Staff RPCs validate the authenticated membership and role before changing order/kitchen/payment state.
 - All SECURITY DEFINER functions have fixed search paths. The public SECURITY DEFINER RPC warnings in Supabase Advisor correspond to deliberately exposed guest APIs and authenticated staff actions with their own internal authorization checks.
 - The unused starter-menu SECURITY DEFINER helper is restricted to `service_role`.
@@ -34,7 +34,7 @@ Bucket `tapmenu-assets` is private, with a 25 MiB maximum object size. Tenant-fo
 
 - Live SQL audit: zero public tables without RLS; zero SECURITY DEFINER functions without fixed search paths; private asset bucket confirmed.
 - `supabase/tests/phase1_b2b_security.sql` passed.
-- `supabase/tests/phase1_operational_e2e.sql` passed and rolled back all test fixtures.
+- `supabase/tests/phase1_operational_e2e.sql` passed and rolled back all test fixtures. It covers cross-tenant and disabled-user isolation, trial quota, guest order/coupon totals, idempotent order and assistance retries, invalid table/payment rejection, kitchen/waiter/cashier permissions and column-grant restrictions.
 - GitHub Actions lint, TypeScript and production build passed on the latest completed Phase 1 run.
 - Latest READY Vercel Preview is on an earlier commit; a Preview build of the latest storage-hardening commit still needs verification.
 - Browser QA remains blocked by Vercel SSO until an authorized test session is available.
