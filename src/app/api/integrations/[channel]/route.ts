@@ -52,7 +52,7 @@ export const POST=handle(async(req,ctx)=>{
  const clientKey=`ext-${code.toLowerCase()}-${String(b.externalId).slice(0,60)}`.padEnd(8,"0");
  const {data:placed,error:placeError}=await admin.rpc("place_guest_order",{
   p_slug:restaurant.slug,p_client_key:clientKey,p_items:items,p_payment_method:method,p_table_code:code,
-  p_language:"en",p_notes:`${CHANNELS[code].name} #${b.externalId}${b.customerName?" · "+b.customerName:""}${b.notes?" · "+b.notes:""}`.slice(0,1000),
+  p_language:"en",p_coupon_code:null,p_notes:`${CHANNELS[code].name} #${b.externalId}${b.customerName?" · "+b.customerName:""}${b.notes?" · "+b.notes:""}`.slice(0,1000),
  });
  if(placeError)throw new HttpError(422,placeError.message);
  const order=placed as {order_id:string;order_no:number;status:string};
