@@ -119,7 +119,7 @@ function Restaurants() {
             <Select aria-label="Plan" className="!w-auto" value={r.planId ?? ""} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: e.target.value, status: r.subStatus === "expired" ? "active" : r.subStatus ?? "active", durationDays: Number(durations[r.id] ?? "30") }, "Plan and subscription updated")}>
               {(pl.data?.rows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
-            <Select aria-label="Subscription status" className="!w-auto" value={r.subStatus ?? "active"} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: r.planId, status: e.target.value }, "Subscription updated")}>
+            <Select aria-label="Subscription status" className="!w-auto" value={r.subStatus ?? "active"} onChange={(e) => run({ action: "setPlan", restaurantId: r.id, planId: r.planId, status: e.target.value, durationDays: e.target.value === "active" ? Number(durations[r.id] ?? "30") : undefined }, "Subscription updated")}>
               {["trialing", "active", "past_due", "cancelled", "expired"].map((s) => <option key={s} disabled={s === "expired"}>{s}</option>)}
             </Select>
             <label className="flex items-center gap-2 text-xs text-neutral-300"><Toggle checked={r.status === "active"} onChange={(v) => run({ action: "setStatus", restaurantId: r.id, status: v ? "active" : "suspended" }, v ? "Restaurant activated" : "Restaurant suspended")} label={`${r.name} active`} /> {r.status === "active" ? "active" : "suspended"}</label>
