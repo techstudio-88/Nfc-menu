@@ -2,6 +2,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { api, useRealtime, type RtEvent } from "@/lib/client";
 import { formatMoney } from "@/lib/pricing";
 import { AlertBar } from "@/components/OrderCard";
@@ -67,11 +68,21 @@ export default function Overview() {
       />
       <AlertBar rt={rt} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Stat label="Today’s orders" value={d.today.orders} accent />
-        <Stat label="Revenue today" value={formatMoney(d.today.revenue, cur)} sub={`${formatMoney(d.today.paid, cur)} collected`} />
-        <Stat label="Pending" value={d.today.pending} sub="in progress right now" />
-        <Stat label="Completed" value={d.today.completed} />
-        <Stat label="Avg. order value" value={formatMoney(d.today.avgOrder, cur)} />
+        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 0, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+<Stat label="Today’s orders" value={d.today.orders} accent />
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 1, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+<Stat label="Revenue today" value={formatMoney(d.today.revenue, cur)} sub={`${formatMoney(d.today.paid, cur)} collected`} />
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 2, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+<Stat label="Pending" value={d.today.pending} sub="in progress right now" />
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 3, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+<Stat label="Completed" value={d.today.completed} />
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .06 * 4, type: "spring", stiffness: 280, damping: 22 }} whileHover={{ y: -3 }}>
+<Stat label="Avg. order value" value={formatMoney(d.today.avgOrder, cur)} />
+        </motion.div>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">
@@ -95,9 +106,9 @@ export default function Overview() {
             <p className="py-16 text-center text-sm text-neutral-500">No sales in this period yet. Orders placed from your NFC menu will appear here instantly.</p>
           ) : (
             <div className="flex h-56 items-end gap-1.5" role="img" aria-label="Daily revenue bar chart">
-              {series.map((p) => (
+              {series.map((p, i) => (
                 <div key={p.key} className="group relative flex h-full flex-1 flex-col justify-end">
-                  <div className="rounded-t-md bg-gradient-to-t from-orange-600 to-amber-300 transition-all group-hover:brightness-125" style={{ height: `${Math.max(2, (p.revenue / max) * 100)}%` }} />
+                  <motion.div initial={{ height: 0, opacity: .4 }} animate={{ height: `${Math.max(2, (p.revenue / max) * 100)}%`, opacity: 1 }} transition={{ duration: .72, delay: .035 * i, ease: [0.22, 1, 0.36, 1] }} className="rounded-t-md bg-gradient-to-t from-emerald-700 via-emerald-500 to-lime-300 transition-[filter] group-hover:brightness-125" />
                   <span className="pointer-events-none absolute -top-8 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-brand-night px-2 py-1 text-xs text-[#ffffff] group-hover:block">
                     {formatMoney(p.revenue, cur)} · {p.count}
                   </span>
