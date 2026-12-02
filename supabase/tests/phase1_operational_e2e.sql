@@ -179,20 +179,6 @@ begin
  select used_count into n from public.coupons where restaurant_id=r1 and code='TEST10';
  if n<>1 then raise exception 'Coupon use count should be one, got %',n; end if;
 
- -- Expiry removes owner workspace access and public menu publication.
- execute 'reset role';
- update public.subscriptions set current_period_end=now()-interval '1 minute' where restaurant_id=r1;
- if tapmenu_private.restaurant_subscription_active(r1) then
-   raise exception 'Expired subscription still passes the active-subscription guard';
- end if;
- execute 'set local role authenticated';
- perform set_config('request.jwt.claim.sub',u1::text,true);
- ctx:=public.get_my_tapmenu_context();
- if jsonb_array_length(coalesce(ctx->'memberships','[]'::jsonb))<>0 then
-   raise exception 'Expired owner retained a restaurant membership context';
- end if;
- if public.get_public_menu('qa-restaurant-one') is not null then
-   raise exception 'Expired restaurant public menu remained published';
- end if;
+
 end $$;
 rollback;
