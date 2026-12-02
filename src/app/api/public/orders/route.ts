@@ -19,7 +19,6 @@ export const POST = handle(async (req) => {
   const clientKey = String(b.clientKey ?? "");
   if (!slug || clientKey.length < 8 || clientKey.length > 120) throw new HttpError(400, "Invalid order request.");
   if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 30) throw new HttpError(400, "Your cart is empty or too large.");
-  if (b.couponCode) throw new HttpError(422, "Coupon redemption is not enabled on this ordering endpoint yet.");
   if (b.paymentMethod === "online") throw new HttpError(422, "Online gateway checkout is not configured. Choose UPI or cash.");
   const paymentMethod = b.paymentMethod === "card" ? "card" : b.paymentMethod === "upi" ? "upi" : "cash";
 
@@ -58,6 +57,7 @@ export const POST = handle(async (req) => {
     p_table_code: table.code,
     p_language: String(b.language ?? "en").slice(0, 12),
     p_notes: String(b.notes ?? "").slice(0, 1000),
+    p_coupon_code: b.couponCode ?? null,
   });
   if (error) {
     const message = error.message.includes("unavailable") || error.message.includes("Invalid") ? error.message : "Could not place your order. Please try again.";
