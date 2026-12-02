@@ -18,6 +18,7 @@ export default function Venues() {
   const [bulk, setBulk] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [qr, setQr] = useState<Row | null>(null);
+  const liveOrders = useAsync<{ orders: any[] }>(() => api("/api/orders?view=active"), []);
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorState message={error ?? "Failed"} retry={reload} />;
   const fail = (e: unknown) => toast(e instanceof Error ? e.message : "Failed", "err");
@@ -81,6 +82,38 @@ export default function Venues() {
         </div>
       )}
 
+      {tab === "tables" && (
+        <section className="tm-table-board mb-5">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-brand">Floor overview</p><h2 className="mt-1 text-2xl font-semibold text-ink">Your table map</h2><p className="mt-1 text-sm text-mute">A live, at-a-glance view of your dining floor.</p></div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="tm-table-legend"><i className="available"/>Available</span><span className="tm-table-legend"><i className="occupied"/>Occupied</span><span className="tm-table-legend"><i className="booked"/>Booked</span>
+            </div>
+          </div>
+          <div className="mb-4 grid grid-cols-3 gap-2 sm:max-w-md">
+            {(["available","occupied","booked"] as const).map((status) => {
+              const count = data.tables.filter((t) => {
+                const active = (liveOrders.data?.orders ?? []).some((o) => o.tableCode === t.code && !["completed","cancelled","paid"].includes(String(o.status).toLowerCase()));
+                const reserved = ["booked","reserved"].includes(String(t.status ?? "").toLowerCase());
+                return status === "occupied" ? active : status === "booked" ? !active && reserved : !active && !reserved && !!t.active;
+              }).length;
+              return <div key={status} className={`tm-table-count ${status}`}><strong>{count}</strong><span>{status}</span></div>;
+            })}
+          </div>
+          {data.tables.length > 0 && <div className="tm-floor-grid">
+            {data.tables.map((t, i) => {
+              const occupied = (liveOrders.data?.orders ?? []).some((o) => o.tableCode === t.code && !["completed","cancelled","paid"].includes(String(o.status).toLowerCase()));
+              const booked = !occupied && ["booked","reserved"].includes(String(t.status ?? "").toLowerCase());
+              const status = occupied ? "occupied" : booked ? "booked" : t.active ? "available" : "inactive";
+              return <div key={t.id} className={`tm-floor-table ${status}`} style={{ animationDelay: `${i * 35}ms` }}>
+                <span className="tm-floor-table-icon">▦</span><strong>{t.code}</strong><small>{t.seats} seats</small><span className="tm-floor-status">{status === "inactive" ? "Inactive" : status}</span>
+              </div>;
+            })}
+          </div>}
+          {liveOrders.loading && <p className="mt-3 text-xs text-mute">Syncing live table activity…</p>}
+          <p className="mt-3 text-[11px] text-mute">Occupied is based on active orders. Booked is shown only when a reservation status exists in table data.</p>
+        </section>
+      )}
       {tab === "tables" &&
         (data.tables.length === 0 ? (
           <Empty icon="📍" title="No tables yet" text="Add tables, then generate an NFC card for each one." action={<Button variant="primary" onClick={() => setBulk(true)}>Add tables</Button>} />
