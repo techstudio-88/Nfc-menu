@@ -47,6 +47,9 @@ export const POST = handle(async (req, ctx) => {
     throw new HttpError(403, "Workspace creation is invite-only. Email techstudio7808@gmail.com to request access.");
   }
   if (action === "demo") {
+    if (process.env.NODE_ENV === "production" || process.env.TAPMENU_SEED_DEMO !== "true") {
+      throw new HttpError(404, "Demo access is disabled.");
+    }
     throttle(`demo:${ip}`);
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const expiredUsers = await db.select({ id: users.id }).from(users).where(and(like(users.email, "demo-%@tapmenu.invalid"), lt(users.createdAt, cutoff)));
