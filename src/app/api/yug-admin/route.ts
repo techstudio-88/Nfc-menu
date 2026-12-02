@@ -57,7 +57,7 @@ export const POST = handle(async (req: NextRequest) => {
     const a = Buffer.from(supplied); const e = Buffer.from(expected);
     if (a.length !== e.length || !timingSafeEqual(a, e)) throw new HttpError(401, "Incorrect admin passcode.");
     const jar = await cookies();
-    jar.set(COOKIE, `owner.${signature("owner")}`, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/yug@admin", maxAge: 60 * 60 * 8 });
+    jar.set(COOKIE, `owner.${signature("owner")}`, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 60 * 60 * 8 });
     return { ok: true };
   }
   if (b.action === "logout") {
