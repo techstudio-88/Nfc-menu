@@ -6,7 +6,7 @@ import { CHANNELS } from "@/lib/channelMeta";
 import type { OrderInput } from "@/lib/order-types";
 
 export const POST=handle(async(req)=>{
- const t=await requireTenant(["owner","manager","waiter"],{write:true});
+ const t=await requireTenant(["owner","manager","waiter","cashier"],{write:true});
  const b=await body<OrderInput&{tableCode:string;notes?:string;paymentMethod?:string;collect?:boolean;customerName?:string}>(req);
  if(!b.items?.length)throw new HttpError(422,"Add at least one item.");
  let tableCode=String(b.tableCode??"").trim().toUpperCase();
