@@ -110,7 +110,7 @@ Deno.serve(async(req:Request)=>{
  if(view==="plans"){
   const {data,error}=await admin.from("subscription_plans").select("*").order("price_paise");
   if(error)return json({error:error.message},400);
-  return json({rows:(data??[]).map(p=>({id:p.id,code:p.code,name:p.name,priceCents:p.price_paise,maxBranches:p.limits?.maxBranches??1,maxTables:p.limits?.maxTables??10,maxMenuItems:p.limits?.maxMenuItems??50,maxEmployees:p.limits?.maxEmployees??5,active:p.is_active,features:p.features}))});
+  return json({rows:(data??[]).map(p=>({id:p.id,code:p.code,name:p.name,priceCents:p.price_paise,maxBranches:p.limits?.maxBranches??1,maxTables:p.limits?.maxTables??10,maxMenuItems:p.limits?.maxMenuItems??50,maxEmployees:p.limits?.maxEmployees??5,active:p.is_active,features:p.features,interval:p.billing_interval}))});
  }
  if(view==="accessRequests"){const {data,error}=await admin.from("workspace_access_requests").select("*").order("created_at",{ascending:false}).limit(200);if(error)return json({error:error.message},400);return json({rows:data??[]});}
  if(view==="restaurants"){
@@ -125,9 +125,9 @@ Deno.serve(async(req:Request)=>{
     admin.from("tables").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
     admin.from("menu_items").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
     admin.from("employees").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id),
-    admin.from("orders").select("id",{count:"exact",head:true}).eq("restaurant_id",r.id).gte("created_at",new Date(Date.now()-30*86400000).toISOString()),
+    admin.from("orders").select("total_paise,payment_status",{count:"exact"}).eq("restaurant_id",r.id).gte("created_at",new Date(Date.now()-30*86400000).toISOString()).limit(10000),
    ]);
-   rows.push({id:r.id,name:r.name,slug:r.slug,status:r.status,createdAt:r.created_at,planId:r.subscriptions?.plan_id??null,planName:r.subscriptions?.subscription_plans?.name??null,subStatus:r.subscriptions?.status??null,periodEnd:r.subscriptions?.current_period_end??null,branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0,orders30:orders.count??0,revenue30:0,owner:ownerUser?.data.user?.email??""});
+   rows.push({id:r.id,name:r.name,slug:r.slug,status:r.status,createdAt:r.created_at,planId:r.subscriptions?.plan_id??null,planName:r.subscriptions?.subscription_plans?.name??null,subStatus:r.subscriptions?.status??null,periodEnd:r.subscriptions?.current_period_end??null,branches:branches.count??0,tables:tables.count??0,items:items.count??0,employees:employees.count??0,orders30:orders.count??(orders.data??[]).length,revenue30:(orders.data??[]).filter(o=>o.payment_status==="paid").reduce((sum,o)=>sum+o.total_paise,0),owner:ownerUser?.data.user?.email??""});
   }
   return json({rows});
  }

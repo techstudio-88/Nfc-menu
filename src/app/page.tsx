@@ -104,8 +104,7 @@ function PhoneMock() {
 }
 
 export default function Home() {
-  const demo = process.env.TAPMENU_SEED_DEMO !== "false";
-  const menuHref = demo ? "/r/ember-crust?table=T04" : "/signup";
+  const menuHref = "/signup";
   return (
     <main className="relative overflow-x-clip bg-porcelain text-ink">
       <LandingMotion />
@@ -116,7 +115,7 @@ export default function Home() {
             {[["#experience", "EXPERIENCE"], ["#platform", "PLATFORM"], ["#how", "HOW IT WORKS"], ["#demo", "DEMO"], ["#pricing", "PRICING"]].map(([h, l]) => <a key={h} href={h} className="transition hover:text-brand">{l}</a>)}
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/demo" className="lp-shine hidden rounded-full border border-brand/35 bg-brand-soft px-5 py-2.5 text-[11px] font-bold tracking-[.08em] text-brand-deep shadow-[0_8px_22px_-12px_rgba(8,127,91,.55)] transition hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white sm:inline-flex">✦ TRY DEMO</Link>
+            <Link href="/signup" className="lp-shine hidden rounded-full border border-brand/35 bg-brand-soft px-5 py-2.5 text-[11px] font-bold tracking-[.08em] text-brand-deep shadow-[0_8px_22px_-12px_rgba(8,127,91,.55)] transition hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white sm:inline-flex">✦ REQUEST A DEMO</Link>
             <Link href="/login" className="hidden px-2 py-2 text-[11px] font-semibold tracking-[.1em] text-mute transition hover:text-brand sm:inline-flex">LOG IN</Link>
             <Link href="/signup" className="lp-shine rounded-full bg-brand px-4 py-2.5 text-[10px] font-bold tracking-[.08em] text-[#ffffff] shadow-[0_10px_24px_-10px_rgba(8,118,83,.7)] transition hover:bg-brand-deep sm:px-5 sm:text-[11px]">GET STARTED</Link>
             <details className="lp-menu relative">
@@ -128,7 +127,7 @@ export default function Home() {
                 <div className="mb-5 flex items-center justify-between"><span className="font-display text-lg text-ink">Explore TapMenu</span><span className="rounded-full bg-brand-soft px-2.5 py-1 text-[9px] font-bold tracking-widest text-brand-deep">MENU</span></div>
                 {[["#experience","Guest experience"],["#platform","Platform features"],["#how","How it works"],["#demo","Live demo"],["#pricing","Plans & pricing"]].map(([href,label])=><a key={href} href={href}>{label}<span>↗</span></a>)}
                 <div className="mt-5 grid grid-cols-2 gap-2">
-                  <Link href="/demo" className="lp-menu-demo">✦ Open demo</Link>
+                  <Link href="/signup" className="lp-menu-demo">✦ Request a demo</Link>
                   <Link href="/login" className="lp-menu-login">Log in</Link>
                 </div>
                 <Link href="/signup" className="mt-2 flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-xs font-bold tracking-wider text-white shadow-lg shadow-emerald-900/15">REQUEST ACCESS</Link>
@@ -152,8 +151,8 @@ export default function Home() {
             </h1>
             <p className="mt-8 max-w-[470px] text-[15px] leading-8 text-[#f0d5d8]">Give every table a smart digital menu. Guests tap, explore dishes, choose what they love and order in seconds — and your kitchen sees it instantly.</p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link href="/demo" className="lp-shine inline-flex min-h-[52px] items-center gap-2 rounded-full bg-gradient-to-b from-[#10b981] to-[#047857] px-7 text-[12px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)] transition hover:-translate-y-0.5">▶ TRY THE LIVE DEMO</Link>
-              <Link href={menuHref} className="inline-flex min-h-[52px] items-center rounded-full border border-white/30 px-7 text-[12px] font-semibold tracking-[.1em] text-white transition hover:border-white hover:bg-white/10">VIEW SAMPLE MENU</Link>
+              <Link href="/signup" className="lp-shine inline-flex min-h-[52px] items-center gap-2 rounded-full bg-gradient-to-b from-[#10b981] to-[#047857] px-7 text-[12px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)] transition hover:-translate-y-0.5">REQUEST A GUIDED DEMO</Link>
+              <Link href={menuHref} className="inline-flex min-h-[52px] items-center rounded-full border border-white/30 px-7 text-[12px] font-semibold tracking-[.1em] text-white transition hover:border-white hover:bg-white/10">REQUEST A SAMPLE MENU</Link>
             </div>
             <div className="mt-9 flex flex-wrap gap-x-5 gap-y-2 text-[10px] tracking-[.16em] text-[#a7f3d0]"><span>NFC ENABLED</span><span>·</span><span>INTERACTIVE 3D</span><span>·</span><span>LIVE ORDERS</span></div>
           </div>
@@ -211,23 +210,23 @@ export default function Home() {
         </div>
         <div className="mt-14 flex flex-col items-start justify-between gap-6 border-y border-line py-8 sm:flex-row sm:items-center">
           <div><p className="text-[10px] font-semibold tracking-[.2em] text-signal">NO APP DOWNLOAD REQUIRED</p><p className="mt-2 font-display text-3xl text-ink">One tap. Straight to your menu.</p></div>
-          <Link href={menuHref} className="inline-flex min-h-[48px] items-center rounded-full border border-brand/30 px-7 text-[11px] font-semibold tracking-[.1em] text-brand-deep transition hover:bg-brand hover:text-[#ffffff]">TRY THE DEMO MENU ↗</Link>
+          <Link href={menuHref} className="inline-flex min-h-[48px] items-center rounded-full border border-brand/30 px-7 text-[11px] font-semibold tracking-[.1em] text-brand-deep transition hover:bg-brand hover:text-[#ffffff]">REQUEST A SAMPLE MENU ↗</Link>
         </div>
       </section>
 
       <section id="demo" className="tm-dark relative scroll-mt-24 overflow-hidden bg-brand-night px-5 py-24 text-white sm:px-8 sm:py-32">
         <div className="lp-orb right-0 top-0 h-96 w-96 bg-brand-bright/30" aria-hidden="true" />
         <div className="mx-auto max-w-7xl">
-          <p className="text-[11px] font-semibold tracking-[.25em] text-[#a7f3d0]">04 — TRY IT YOURSELF</p>
+          <p className="text-[11px] font-semibold tracking-[.25em] text-[#a7f3d0]">04 — REQUEST A GUIDED WALKTHROUGH</p>
           <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_.8fr] lg:items-end">
-            <div><h2 className="font-display text-5xl leading-[1.03] sm:text-7xl">Take a look.<br /><em className="text-[#a7f3d0]">Try everything.</em></h2><p className="mt-6 max-w-xl text-[15px] leading-7 text-[#d1fae5]">Explore a sample restaurant, place a test order and see how the team tools work. No setup needed.</p></div>
+            <div><h2 className="font-display text-5xl leading-[1.03] sm:text-7xl">See the workflow.<br /><em className="text-[#a7f3d0]">Get a guided tour.</em></h2><p className="mt-6 max-w-xl text-[15px] leading-7 text-[#d1fae5]">Share your restaurant details and our team will walk you through the guest menu, ordering and staff workflows.</p></div>
             <div className="flex flex-wrap gap-3 lg:justify-end">
-              <Link href="/demo" className="lp-shine inline-flex min-h-[52px] items-center rounded-full bg-gradient-to-b from-[#10b981] to-[#047857] px-7 text-[11px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)]">OPEN FULL DEMO ↗</Link>
-              <Link href={menuHref} className="inline-flex min-h-[52px] items-center rounded-full border border-white/30 px-7 text-[11px] font-semibold tracking-[.1em] text-white transition hover:bg-white/10">VIEW SAMPLE MENU</Link>
+              <Link href="/signup" className="lp-shine inline-flex min-h-[52px] items-center rounded-full bg-gradient-to-b from-[#10b981] to-[#047857] px-7 text-[11px] font-semibold tracking-[.1em] text-white shadow-[0_16px_36px_-12px_rgba(179,40,58,.75)]">REQUEST A WALKTHROUGH ↗</Link>
+              <Link href={menuHref} className="inline-flex min-h-[52px] items-center rounded-full border border-white/30 px-7 text-[11px] font-semibold tracking-[.1em] text-white transition hover:bg-white/10">REQUEST A SAMPLE MENU</Link>
             </div>
           </div>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {[["plate", "Explore the menu", "Browse sample dishes, change options and add items to your cart."], ["check", "Place a test order", "Try the full guest flow with sample tables and test data."], ["bolt", "See the team tools", "Switch between the owner, kitchen and staff views in the demo."]].map(([icon, t, d]) => (
+            {[["plate", "Guest menu", "See how guests browse dishes, customise items and place an order."], ["check", "Order workflow", "Review the order flow from a guest table to the kitchen."], ["bolt", "Team tools", "See owner, kitchen and staff workflows in a guided walkthrough."]].map(([icon, t, d]) => (
               <article key={t} data-reveal className="rounded-3xl border border-white/10 bg-white/[.05] p-7 backdrop-blur transition duration-500 hover:-translate-y-1.5 hover:border-[#6ee7b7]/40 hover:bg-white/[.08]"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#6ee7b7]/15 text-[#6ee7b7]"><LineIcon name={icon} className="h-5 w-5" /></span><h3 className="mt-6 font-display text-2xl">{t}</h3><p className="mt-3 text-sm leading-6 text-[#d1fae5]">{d}</p></article>
             ))}
           </div>
