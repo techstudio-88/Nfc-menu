@@ -1414,6 +1414,28 @@ export type Database = {
           },
         ]
       }
+      platform_config: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1527,6 +1549,8 @@ export type Database = {
           currency: string
           fee_label: string
           fee_paise: number
+          new_order_sound: string
+          online_provider: string
           ordering_enabled: boolean
           payment_methods: NonNullable<Json>
           restaurant_id: string
@@ -1545,6 +1569,8 @@ export type Database = {
           currency?: string
           fee_label?: string
           fee_paise?: number
+          new_order_sound?: string
+          online_provider?: string
           ordering_enabled?: boolean
           payment_methods?: NonNullable<Json>
           restaurant_id: string
@@ -1562,6 +1588,8 @@ export type Database = {
           currency?: string
           fee_label?: string
           fee_paise?: number
+          new_order_sound?: string
+          online_provider?: string
           ordering_enabled?: boolean
           payment_methods?: NonNullable<Json>
           restaurant_id?: string
@@ -1895,12 +1923,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_public_assistance: {
+        Args: {
+          p_card_token: string
+          p_kind: string
+          p_message?: string
+          p_slug: string
+          p_table_code: string
+        }
+        Returns: Json
+      }
       get_guest_order_status: {
         Args: { p_public_token: string }
         Returns: Json
       }
       get_my_tapmenu_context: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_public_asset: {
+        Args: { p_asset_id: string; p_thumbnail?: boolean }
         Returns: Json
       }
       get_public_menu: { Args: { p_slug: string }; Returns: Json }
@@ -1914,6 +1956,32 @@ export type Database = {
           p_slug: string
           p_table_code?: string
         }
+        Returns: Json
+      }
+      resolve_public_table: {
+        Args: { p_card_token?: string; p_slug: string; p_table_code?: string }
+        Returns: Json
+      }
+      seed_starter_menu: { Args: { p_restaurant_id: string }; Returns: Json }
+      staff_assign_order: {
+        Args: { p_employee_id: string; p_order_id: string }
+        Returns: Json
+      }
+      staff_change_kitchen_status: {
+        Args: { p_order_id: string; p_station_id: string; p_to_status: string }
+        Returns: Json
+      }
+      staff_change_order_status: {
+        Args: { p_note?: string; p_order_id: string; p_to_status: string }
+        Returns: Json
+      }
+      staff_mark_order_paid: { Args: { p_order_id: string }; Returns: Json }
+      staff_set_order_priority: {
+        Args: { p_order_id: string; p_priority: boolean }
+        Returns: Json
+      }
+      submit_guest_feedback: {
+        Args: { p_comment?: string; p_public_token: string; p_rating: number }
         Returns: Json
       }
     }
