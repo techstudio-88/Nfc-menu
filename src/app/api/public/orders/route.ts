@@ -25,7 +25,7 @@ export const POST = handle(async (req) => {
 
   const supabase = await createClient();
   const { data: tableData, error: tableError } = await supabase.rpc("resolve_public_table", {
-    p_slug: slug, p_table_code: b.tableCode ?? null, p_card_token: b.cardToken ?? null,
+    p_slug: slug, p_table_code: b.tableCode ?? undefined, p_card_token: b.cardToken ?? undefined,
   });
   if (tableError) throw new HttpError(500, "Could not validate the restaurant table.");
   const table = tableData as { status: string; code?: string } | null;
