@@ -3,7 +3,7 @@
 ## Run
 `npm run build && npm start` (needs `DATABASE_URL`). Tables are created with `npx drizzle-kit push`. Demo data is seeded
 lazily on first visit (disable with `TAPMENU_SEED_DEMO=false`).
-Demo logins (password `demo12345`): owner@ember.demo, kitchen@ember.demo, waiter@ember.demo · platform admin: admin@tapmenu.app / `admin12345`.
+Legacy demo credentials are not valid production credentials. Demo workspace creation is disabled in production and must be explicitly enabled with `TAPMENU_SEED_DEMO=true` outside production.
 Demo menu: `/r/ember-crust?table=T04`.
 
 ## Implemented AND tested (API-level end-to-end against the production server, plus a real-Chromium run of the customer flow)
@@ -33,5 +33,7 @@ Demo menu: `/r/ember-crust?table=T04`.
 - 3D food is procedural (pizza, burger, drink, dessert, pasta); realistic scanned models must be uploaded per dish as GLB.
 - Background push (service worker / Web Push) is not implemented: alerts need the page open; in-page sound, title flash and `Notification` (when permitted) are used, with an explicit "Enable alerts" fallback prompt.
 - Sound/notification behaviour, text-to-speech voices and the animation feel were not tested on real devices.
-- Set `AUTH_SECRET` in production (a DATABASE_URL-derived fallback is used otherwise).
+- `AUTH_SECRET` is mandatory and must contain at least 32 characters; there is no DATABASE_URL-derived fallback. Production session cookies are always Secure and HttpOnly.
+- The legacy `/api/yug-admin` shared-passcode endpoint has been retired (HTTP 410). Platform administration must use the private Supabase platform-admin allowlist after the authentication cutover.
+- Supabase Auth is not yet wired into the Next.js application. The legacy Drizzle identity model remains in place until the schema/data migration and application compatibility work are complete.
 - Schema changes are applied with `drizzle-kit push` (no migration files).
