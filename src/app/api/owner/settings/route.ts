@@ -34,7 +34,7 @@ export const GET = handle(async () => {
   } : null;
   const subscription = subResult.data ? {
     id:subResult.data.id,restaurantId:subResult.data.restaurant_id,planId:subResult.data.plan_id,
-    status:subResult.data.status,currentPeriodEnd:subResult.data.current_period_end,
+    status:subResult.data.status,currentPeriodEnd:subResult.data.current_period_end,daysRemaining:subResult.data.current_period_end?Math.max(0,Math.ceil((new Date(subResult.data.current_period_end).getTime()-Date.now())/86400000)):null,
   } : null;
   return {
     restaurant: {
