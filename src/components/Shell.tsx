@@ -93,6 +93,9 @@ export function Shell({ nav, brand, sub, user, restaurantSlug, theme, children }
         )}
         {children}
       </main>
+      <Link href="/demo" className="tm-demo-fab" title="Launch a fresh demo workspace">
+        <span aria-hidden>✦</span><span>Try demo</span>
+      </Link>
       <button type="button" className="tm-help-fab" onClick={() => setHelpOpen((v) => !v)} aria-expanded={helpOpen} aria-controls="restaurantos-help-panel">
         <span aria-hidden>✦</span> {helpOpen ? "Close help" : "Help centre"}
       </button>
