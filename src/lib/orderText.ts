@@ -1,4 +1,4 @@
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 
 type Item = OrderView["items"][number];
 
