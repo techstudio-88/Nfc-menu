@@ -11,6 +11,7 @@ function safeNext(value: string | null) {
 export default function AuthConfirmPage() {
   const router = useRouter();
   const [message, setMessage] = useState("Verifying your secure sign-in link…");
+  const [verifyUrl, setVerifyUrl] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -21,7 +22,8 @@ export default function AuthConfirmPage() {
 
     if (tokenHash && type) {
       const query = new URLSearchParams({ token_hash: tokenHash, type, next });
-      window.location.replace(`/api/auth/confirm?${query.toString()}`);
+      setVerifyUrl(`/api/auth/confirm?${query.toString()}`);
+      setMessage("Your secure link is ready. Continue to verify your email and finish account setup.");
       return () => { active = false; };
     }
 
@@ -46,6 +48,7 @@ export default function AuthConfirmPage() {
         <div className="mx-auto mb-5 grid h-12 w-12 place-items-center rounded-full bg-brand/10 text-xl text-brand">✓</div>
         <h1 className="font-display text-3xl text-ink">Secure account verification</h1>
         <p role="status" className="mt-4 text-sm leading-7 text-mute">{message}</p>
+        {verifyUrl && <button type="button" onClick={() => window.location.assign(verifyUrl)} className="mt-6 w-full rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white hover:brightness-110">Verify and continue</button>}
       </section>
     </main>
   );
