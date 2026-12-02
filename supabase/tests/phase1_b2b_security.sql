@@ -65,6 +65,9 @@ begin
   if position('Initial platform admin is already provisioned' in pg_get_functiondef('tapmenu_private.bootstrap_platform_admin(uuid,text)'::regprocedure)) = 0 then
     raise exception 'platform admin bootstrap must be one-time';
   end if;
+  if position('platform_admin.bootstrap' in pg_get_functiondef('tapmenu_private.bootstrap_platform_admin(uuid,text)'::regprocedure)) = 0 then
+    raise exception 'platform admin bootstrap audit event missing';
+  end if;
 end;
 $$;
 
