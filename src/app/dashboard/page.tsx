@@ -125,7 +125,7 @@ export default function Overview() {
           ) : (
             <ol className="mt-4 space-y-3">
               {d.popular.map((p, i) => (
-                <li key={p.name}>
+                <li key={p.name} className="tm-dashboard-row" style={{ animationDelay: `${i * 70}ms` }}>
                   <div className="flex justify-between text-sm">
                     <span className="truncate text-neutral-200">
                       <span className="mr-2 text-neutral-500">{i + 1}</span>
@@ -163,8 +163,8 @@ export default function Overview() {
           <h2 className="font-display text-2xl text-white">Live activity</h2>
           {feed.length === 0 ? <p className="py-8 text-center text-sm text-neutral-500">New orders and requests appear here the moment they happen.</p> : (
             <ul className="mt-3 space-y-2">
-              {feed.map((e) => (
-                <li key={e.id} className="flex items-start gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm">
+              {feed.map((e, i) => (
+                <li key={e.id} className="tm-dashboard-row flex items-start gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm" style={{ animationDelay: `${i * 55}ms` }}>
                   <span>{e.type === "assist" ? "🛎" : e.type === "order_ready" ? "✨" : "🔔"}</span>
                   <span className="text-neutral-200">{e.title}<span className="block text-xs text-neutral-500">{e.body}</span></span>
                 </li>
