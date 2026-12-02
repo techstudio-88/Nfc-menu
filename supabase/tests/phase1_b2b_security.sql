@@ -83,7 +83,25 @@ begin
   if position('platform_admin.bootstrap' in pg_get_functiondef('tapmenu_private.bootstrap_platform_admin(uuid,text)'::regprocedure)) = 0 then
     raise exception 'platform admin bootstrap audit event missing';
   end if;
+
+  -- Guest-facing SECURITY DEFINER RPCs are anonymous-only; signed-in tenant
+  -- users must use authenticated tenant APIs instead of privileged guest entry points.
+  if has_function_privilege('authenticated', 'public.create_public_assistance(text,text,text,text,text)', 'execute')
+    or has_function_privilege('authenticated', 'public.get_guest_order_status(text)', 'execute')
+    or has_function_privilege('authenticated', 'public.get_public_asset(uuid,boolean)', 'execute')
+    or has_function_privilege('authenticated', 'public.get_public_menu(text)', 'execute')
+    or has_function_privilege('authenticated', 'public.place_guest_order(text,text,jsonb,text,text,text,text,text)', 'execute')
+    or has_function_privilege('authenticated', 'public.quote_public_coupon(text,text,bigint)', 'execute')
+    or has_function_privilege('authenticated', 'public.resolve_public_table(text,text,text)', 'execute')
+    or has_function_privilege('authenticated', 'public.submit_guest_feedback(text,integer,text)', 'execute') then
+    raise exception 'Authenticated role must not execute guest-only SECURITY DEFINER RPCs';
+  end if;
+  if not has_function_privilege('anon', 'public.place_guest_order(text,text,jsonb,text,text,text,text,text)', 'execute')
+    or not has_function_privilege('anon', 'public.get_public_menu(text)', 'execute') then
+    raise exception 'Anonymous guest menu/order RPC grants are missing';
+  end if;
+
 end;
-$$;
+$;
 
 select 'TapMenu Phase 1 schema/security smoke tests passed' as result;
