@@ -32,5 +32,5 @@ export const POST=handle(async(req,ctx)=>{
   default: throw new HttpError(400,"Unknown action.");
  }
  if(result.error)throw new HttpError(400,result.error.message);
- return result.data??{ok:true};
+ return (result.data??{ok:true}) as unknown as Record<string,unknown>;
 });
