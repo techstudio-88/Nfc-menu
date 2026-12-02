@@ -43,21 +43,32 @@ Deno.serve(async(req:Request)=>{
  if(action==="update"){
   const role=b.role===undefined?member.role:String(b.role);
   if(!["manager","kitchen","waiter","cashier"].includes(role))return json({error:"Invalid role"},400);
+  if(typeof b.password==="string"&&b.password&&b.password.length<10)return json({error:"Password must be at least 10 characters"},400);
+  let stationId: string|null|undefined;
+  if(b.stationId!==undefined){
+   stationId=String(b.stationId??"").trim()||null;
+   if(stationId){
+    if(!/^[0-9a-f-]{36}$/i.test(stationId))return json({error:"Invalid kitchen station"},400);
+    const {data:station}=await admin.from("kitchen_stations").select("id").eq("id",stationId).eq("restaurant_id",restaurantId).maybeSingle();
+    if(!station)return json({error:"Kitchen station does not belong to this restaurant"},400);
+   }
+  }
+  if(typeof b.password==="string"&&b.password){
+   const {error:pwError}=await admin.auth.admin.updateUserById(userId,{password:b.password});
+   if(pwError)return json({error:pwError.message},400);
+  }
+  const employeeUpdate:Record<string,unknown>={title:role};
+  if(b.active!==undefined)employeeUpdate.active=Boolean(b.active);
+  if(b.onDuty!==undefined)employeeUpdate.on_duty=Boolean(b.onDuty);
+  if(stationId!==undefined)employeeUpdate.station_id=stationId;
+  const {data:employee,error:empError}=await admin.from("employees").update(employeeUpdate)
+   .eq("restaurant_id",restaurantId).eq("user_id",userId).select("id").maybeSingle();
+  if(empError)return json({error:empError.message},400);
+  if(!employee)return json({error:"Employee profile not found"},404);
   const updates:Record<string,unknown>={role};
   if(b.active!==undefined)updates.is_active=Boolean(b.active);
   const {error}=await admin.from("restaurant_members").update(updates).eq("id",member.id);
   if(error)return json({error:error.message},400);
-  const employeeUpdate:Record<string,unknown>={title:role};
-  if(b.active!==undefined)employeeUpdate.active=Boolean(b.active);
-  if(b.onDuty!==undefined)employeeUpdate.on_duty=Boolean(b.onDuty);
-  if(b.stationId!==undefined)employeeUpdate.station_id=b.stationId||null;
-  const {error:empError}=await admin.from("employees").update(employeeUpdate).eq("restaurant_id",restaurantId).eq("user_id",userId);
-  if(empError)return json({error:empError.message},400);
-  if(typeof b.password==="string"&&b.password){
-   if(b.password.length<10)return json({error:"Password must be at least 10 characters"},400);
-   const {error:pwError}=await admin.auth.admin.updateUserById(userId,{password:b.password});
-   if(pwError)return json({error:pwError.message},400);
-  }
   await admin.from("platform_audit_logs").insert({actor_user_id:authData.user.id,restaurant_id:restaurantId,action:"staff.updated",target_type:"auth_user",target_id:userId,metadata:{role}});
   return json({ok:true});
  }
@@ -74,6 +85,12 @@ Deno.serve(async(req:Request)=>{
   const email=String(b.email??"").trim().toLowerCase(),name=String(b.name??"").trim().slice(0,120),password=String(b.password??""),role=String(b.role??"waiter");
   if(!email.includes("@")||name.length<2||password.length<10)return json({error:"Valid name/email and a password of at least 10 characters are required"},400);
   if(!["manager","kitchen","waiter","cashier"].includes(role))return json({error:"Invalid staff role"},400);
+  const {data:subscription}=await admin.from("subscriptions").select("subscription_plans(limits)").eq("restaurant_id",restaurantId).maybeSingle();
+  const planData=subscription?.subscription_plans as {limits?:Record<string,number>}|null;
+  const maxEmployees=Number(planData?.limits?.maxEmployees??0);
+  const {count:employeeCount,error:countError}=await admin.from("employees").select("id",{count:"exact",head:true}).eq("restaurant_id",restaurantId);
+  if(countError)return json({error:"Could not verify staff plan limit"},500);
+  if(maxEmployees>0&&(employeeCount??0)>=maxEmployees)return json({error:`Your current plan allows up to ${maxEmployees} staff members. Upgrade the plan to add more.`},402);
   const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name}});
   if(createError||!created.user)return json({error:createError?.message??"Could not create staff account"},400);
   const userId=created.user.id;
