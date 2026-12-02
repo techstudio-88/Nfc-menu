@@ -146,6 +146,16 @@ begin
  action_result:=public.staff_mark_order_paid((result->>'order_id')::uuid);
  if not coalesce((action_result->>'ok')::boolean,false) then raise exception 'Cashier payment action failed'; end if;
 
+ -- AI summary persistence is tenant-scoped and available only to active staff.
+ perform set_config('request.jwt.claim.sub',u2::text,true);
+ begin
+  perform public.staff_save_order_summary((result->>'order_id')::uuid,'cross tenant summary');
+  raise exception 'Cross-tenant summary write was accepted';
+ exception when others then if sqlerrm='Cross-tenant summary write was accepted' then raise; end if; end;
+ perform set_config('request.jwt.claim.sub',u4::text,true);
+ action_result:=public.staff_save_order_summary((result->>'order_id')::uuid,'QA preparation summary');
+ if not coalesce((action_result->>'ok')::boolean,false) then raise exception 'Staff summary RPC failed'; end if;
+
  -- Disabled users lose RLS membership access even if an old membership remains.
  perform set_config('request.jwt.claim.sub',u6::text,true);
  select count(*) into n from public.restaurants where id=r1;
