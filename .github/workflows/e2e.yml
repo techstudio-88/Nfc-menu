@@ -1,8 +1,10 @@
 name: TapMenu Playwright E2E
 
 on:
-  push:
+  pull_request:
     branches: [main]
+  push:
+    branches: [main, phase-1-secure-b2b-foundation]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +14,9 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://xzagpzpnwiqsqlzziiak.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Q51tzZiPdanjr_Y9OqOiSw_zN8QDMTB
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,9 +26,5 @@ jobs:
         run: npm install
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Wait for production deployment
-        run: sleep 50
-      - name: Run end-to-end tests
-        env:
-          PLAYWRIGHT_BASE_URL: https://nfc-menu-lime.vercel.app
+      - name: Run local Supabase-connected smoke and auth-boundary tests
         run: npm run test:e2e
