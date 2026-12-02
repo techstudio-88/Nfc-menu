@@ -12,13 +12,15 @@
 Restaurant owner/manager dashboard; platform console; username/password login; owner and staff provisioning; subscriptions and expiry/suspension; branches, tables, QR and NFC cards; menu management, variants and customizations; animated public customer menu and 3D dish viewer; guest ordering, coupons, order tracking, assistance and feedback; POS; kitchen display and station routing; waiter operations; notifications; inventory and recipes; analytics/reports; private media uploads.
 
 ## Current live backend state
-- 49 Supabase migrations applied and reconciled with GitHub migration files.
+- 51 Supabase migrations applied and reconciled with GitHub migration files.
 - Both Edge Functions active with JWT verification: platform admin v14, staff lifecycle v10.
 - First verified Platform Admin is provisioned.
 - No test restaurants or test staff accounts remain in live data.
 - Security and operational SQL tests pass; transactional fixtures were rolled back.
 - Zero public tables without RLS.
 - Private username registration is restricted to service_role.
+- SQL expiry regression passed; no test users, restaurants, memberships or username records remain.
+- Live catalog audit reports zero public foreign keys without a covering index.
 - Guest menu read remains available to authenticated users as well as anon, so owners can open QR links while signed in.
 
 ## Release status
