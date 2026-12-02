@@ -12,8 +12,8 @@
 - Legacy shared-passcode `/api/yug-admin` endpoint is retired (HTTP 410).
 - Production demo workspace creation is disabled.
 - Supabase SSR browser/server clients and Next.js 16 `proxy.ts` session-refresh foundation are committed.
-- Added `public.get_my_tapmenu_context()`: a caller-scoped `auth.uid()` RPC that returns only the signed-in user's active profile status, platform-admin flag and restaurant memberships; it accepts no caller-supplied user or tenant ID.
-- Added a trusted platform-admin bootstrap function that is executable only by `service_role`, requires an existing Auth user with a verified email and active profile, and is not callable by anon/authenticated clients. The service role has private-schema usage only for this server-side operation.
+- Added `public.get_my_tapmenu_context()`: a caller-scoped `auth.uid()` RPC that returns only the signed-in user's active profile status, platform-admin flag and restaurant memberships; it accepts no caller-supplied user or tenant ID. The exposed RPC is SECURITY INVOKER and delegates to a SECURITY DEFINER implementation in the non-exposed private schema.
+- Added a one-time trusted platform-admin bootstrap function that is executable only by `service_role`, requires an existing Auth user with a verified email and active profile, refuses to add a second bootstrap admin, and writes an audit-log event. It is not callable by anon/authenticated clients.
 - Added SQL assertions for Auth context and bootstrap grants, plus a GitHub Actions quality workflow for install/lint/typecheck/build.
 - Vercel preview environment has only the Supabase public URL and publishable key for this branch; no Production environment variables were changed.
 - A Vercel preview deployment for commit `0539bbeac980ab0a7bd55b26d6cc0f4458c3ac3a` reached READY. Its build log confirms Next.js compilation, TypeScript build validation and static generation completed.
@@ -39,7 +39,7 @@
 - Vercel build success is not evidence that runtime database-backed workflows or Supabase Auth are working.
 
 ### 4. Security follow-up
-- Supabase Security Advisor reports one INFO-level finding because the private platform-admin allowlist intentionally has RLS enabled with no client policies. This is the intended deny-by-default configuration; it must remain inaccessible to anon/authenticated roles.
+- Supabase Security Advisor reports one INFO-level finding because the private platform-admin allowlist intentionally has RLS enabled with no client policies. This is the intended deny-by-default configuration; it must remain inaccessible to anon/authenticated roles. No WARN-level security findings remain after moving the exposed context RPC to SECURITY INVOKER.
 - No service-role key or database password has been copied into source control or chat.
 
 ## Required completion sequence
