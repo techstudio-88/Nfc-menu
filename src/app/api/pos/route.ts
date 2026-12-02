@@ -3,7 +3,7 @@ import { body, handle, HttpError } from "@/lib/api";
 import { requireTenant } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CHANNELS } from "@/lib/channelMeta";
-import type { OrderInput } from "@/lib/orders";
+import type { OrderInput } from "@/lib/order-types";
 
 export const POST=handle(async(req)=>{
  const t=await requireTenant(["owner","manager","waiter"],{write:true});

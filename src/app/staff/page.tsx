@@ -2,7 +2,7 @@
 "use client";
 import { useState } from "react";
 import { api, useRealtime, type RtEvent } from "@/lib/client";
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 import { AlertBar, OrderCard } from "@/components/OrderCard";
 import { Button, Card, Empty, ErrorState, Loading, PageHeader, Toggle, useAsync, useToast } from "@/components/ui";
 

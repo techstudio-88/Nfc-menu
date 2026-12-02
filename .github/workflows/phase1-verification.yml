@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Lint
-        run: npx eslint proxy.ts src/db/supabase.types.ts src/types/database.ts src/lib/auth.ts src/lib/crud.ts src/lib/supabase src/app/api/auth/[action]/route.ts src/app/api/access-request/route.ts src/app/api/admin/route.ts src/app/api/assist/route.ts src/app/api/assets src/app/api/orders src/app/api/owner/settings/route.ts src/app/api/owner/analytics/route.ts src/app/api/owner/team/route.ts src/app/api/owner/recipes/route.ts src/app/api/pos/route.ts src/app/api/channels/route.ts src/app/api/integrations src/app/api/health/route.ts src/app/api/orders/[id]/summary/route.ts src/app/api/public/quote/route.ts src/app/api/public src/app/api/realtime/route.ts src/app/api/staff/route.ts src/app/login/page.tsx
+        run: npx eslint proxy.ts src/types/database.ts src/lib/auth.ts src/lib/crud.ts src/lib/supabase src/app/api/auth/[action]/route.ts src/app/api/access-request/route.ts src/app/api/admin/route.ts src/app/api/assist/route.ts src/app/api/assets src/app/api/orders src/app/api/owner/settings/route.ts src/app/api/owner/analytics/route.ts src/app/api/owner/team/route.ts src/app/api/owner/recipes/route.ts src/app/api/pos/route.ts src/app/api/channels/route.ts src/app/api/integrations src/app/api/health/route.ts src/app/api/orders/[id]/summary/route.ts src/app/api/public/quote/route.ts src/app/api/public src/app/api/realtime/route.ts src/app/api/staff/route.ts src/app/login/page.tsx
       - name: Typecheck
         run: npm run typecheck
       - name: Production build

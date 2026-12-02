@@ -1,6 +1,6 @@
 import { handle, HttpError, isUuid } from "@/lib/api";
 import { summarizeOrder } from "@/lib/ai";
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 import { ALL_STAFF, requireTenant } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 

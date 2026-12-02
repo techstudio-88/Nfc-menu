@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTrans
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MenuItemFull, MenuTree } from "@/lib/orders";
+import type { MenuItemFull, MenuTree } from "@/lib/order-types";
 import { api, flushOfflineOrderOutbox, queueOfflineOrder } from "@/lib/client";
 import { LANGS, t as dict, type Dict } from "@/lib/i18n";
 import { formatMoney, tr, trDesc } from "@/lib/pricing";

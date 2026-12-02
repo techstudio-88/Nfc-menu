@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { api, useRealtime } from "@/lib/client";
 import { CHANNELS } from "@/lib/channelMeta";
 import { formatMoney } from "@/lib/pricing";
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 import { Badge, Button, Card, CountUp, ErrorState, Loading, PageHeader, STATUS_TONE, useAsync, useToast } from "@/components/ui";
 
 type R = { orders: OrderView[] };

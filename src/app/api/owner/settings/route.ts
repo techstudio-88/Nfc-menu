@@ -2,7 +2,7 @@ import { body, handle, HttpError, isUuid } from "@/lib/api";
 import { OWNER_ROLES, requireTenant } from "@/lib/auth";
 import { getLimits } from "@/lib/crud";
 import { createClient } from "@/lib/supabase/server";
-import { onlineProviderReady } from "@/lib/payments";
+import { onlineProviderReady } from "@/lib/payment-config";
 import { configuredProvider } from "@/lib/ai";
 
 export const dynamic = "force-dynamic";

@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { formatMoney } from "@/lib/pricing";
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 
 type Pub = Omit<OrderView, "aiSummary" | "assignedEmployeeId">;
 type Resp = { order: Pub; feedback: { rating: number } | null; restaurant: { name: string; slug: string; primaryColor: string; accentColor: string; logoUrl: string | null } };

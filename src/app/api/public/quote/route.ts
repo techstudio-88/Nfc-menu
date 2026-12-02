@@ -1,7 +1,7 @@
 import { body, handle, HttpError } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
 import { computeTotals, nowHHMM, resolveItem, withinSchedule, type GroupDTO, type Selection, type VariantDTO } from "@/lib/pricing";
-import type { OrderInput } from "@/lib/orders";
+import type { OrderInput } from "@/lib/order-types";
 
 type MenuItemRow={
  id:string;name:string;description:string;base_price_paise:number;available_from:string|null;available_to:string|null;

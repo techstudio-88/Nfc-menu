@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, minutesSince, useNow, useSpeech } from "@/lib/client";
 import { formatMoney } from "@/lib/pricing";
 import { orderToSpeech } from "@/lib/orderText";
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 import { Badge, Button, cx, Select, STATUS_TONE, useToast } from "@/components/ui";
 
 export function Customizations({ it, big }: { it: OrderView["items"][number]; big?: boolean }) {

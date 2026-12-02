@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, clock, minutesSince, useNow, useRealtime } from "@/lib/client";
-import type { OrderView } from "@/lib/orders";
+import type { OrderView } from "@/lib/order-types";
 import { AlertBar, Customizations, VoicePanel } from "@/components/OrderCard";
 import { Button, cx, Loading, useAsync, useToast } from "@/components/ui";
 

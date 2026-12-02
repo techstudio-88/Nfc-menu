@@ -1,6 +1,6 @@
 import { body, handle, HttpError } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
-import type { OrderInput } from "@/lib/orders";
+import type { OrderInput } from "@/lib/order-types";
 
 const recent = new Map<string, number[]>();
 
