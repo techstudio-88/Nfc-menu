@@ -4,8 +4,8 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | yes | Postgres connection string (Supabase: use the pooled/transaction URL) |
-| `AUTH_SECRET` | yes | Long random string used to sign sessions (`openssl rand -base64 48`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project API URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | Supabase publishable key; safe for browser use. Never put a service-role or secret key in a `NEXT_PUBLIC_` variable |
 | `INTEGRATION_WEBHOOK_SECRET` | for delivery apps | HMAC secret shared with your aggregator partner (UrbanPiper / Petpooja / Dyno). Without it `/api/integrations/*` returns 503 |
 | `TAPMENU_SEED_DEMO` | optional | `false` hides the public demo launcher |
 | `AI_PROVIDER` | optional | `openai` or `anthropic` — powers the guest assistant |
