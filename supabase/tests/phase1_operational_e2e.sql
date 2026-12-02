@@ -28,6 +28,7 @@ begin
  insert into public.employees(restaurant_id,user_id,name,title)
  values(r1,u3,'QA Kitchen','kitchen'),(r1,u4,'QA Waiter','waiter'),(r1,u5,'QA Cashier','cashier'),(r1,u6,'QA Disabled','waiter');
  update public.profiles set disabled_at=now() where id=u6;
+ insert into tapmenu_private.platform_admins(user_id,note) values(u6,'disabled-user regression fixture');
  if has_column_privilege('authenticated','public.restaurants','status','UPDATE')
    or has_column_privilege('authenticated','public.restaurants','plan_id','UPDATE')
    or has_column_privilege('authenticated','public.profiles','disabled_at','UPDATE')
@@ -87,11 +88,19 @@ begin
  exception when others then if sqlerrm='Disabled payment was accepted' then raise; end if; end;
  execute 'reset role';
 
+ -- A suspended restaurant is inaccessible even to its former active owner.
+ update public.restaurants set status='suspended' where id=r2;
  -- Cross-tenant owner cannot read or transition another restaurant's order.
  perform set_config('request.jwt.claim.sub',u2::text,true);
  execute 'set local role authenticated';
  select count(*) into n from public.restaurants where id=r1;
  if n<>0 then raise exception 'Cross-tenant restaurant read leaked'; end if;
+ select count(*) into n from public.restaurants where id=r2;
+ if n<>0 then raise exception 'Suspended restaurant remained visible'; end if;
+ begin
+  insert into public.branches(restaurant_id,name) values(r2,'Suspended branch');
+  raise exception 'Suspended restaurant accepted a write';
+ exception when insufficient_privilege then null; end;
  begin
   perform public.staff_change_order_status((result->>'order_id')::uuid,'accepted','cross tenant');
   raise exception 'Cross-tenant order transition was accepted';
@@ -141,6 +150,7 @@ begin
  perform set_config('request.jwt.claim.sub',u6::text,true);
  select count(*) into n from public.restaurants where id=r1;
  if n<>0 then raise exception 'Disabled user retained tenant access'; end if;
+ if tapmenu_private.is_platform_admin() then raise exception 'Disabled platform admin retained privileges'; end if;
 
  -- Active owner still resolves tenant context.
  perform set_config('request.jwt.claim.sub',u1::text,true);
